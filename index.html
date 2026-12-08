@@ -16595,10 +16595,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="fn-star-row">${starHtml}</div>
         <div class="fn-star-score">Score: ${_score} &nbsp;|&nbsp; Best streak: ${_bestStreak}</div>
         <div class="fn-star-accuracy">${pct}% accuracy</div>
-        <div class="fn-star-buttons">
-          <button class="fn-star-btn fn-star-btn--again" onclick="LessonEngine._showPlayAgainModal()">🔄 Play Again</button>
-          <button class="fn-star-btn fn-star-btn--continue" onclick="LessonEngine._callParent()">Continue →</button>
-        </div>`;
+        <div class="fn-star-buttons">${
+          (typeof LessonEngine !== 'undefined' && LessonEngine.heroEndButtons)
+            ? LessonEngine.heroEndButtons()
+            : `<button class="fn-star-btn fn-star-btn--again" onclick="LessonEngine._showPlayAgainModal()">🔄 Play Again</button>
+               <button class="fn-star-btn fn-star-btn--continue" onclick="LessonEngine._callParent()">Continue →</button>`
+        }</div>`;
       hw.appendChild(screen);
 
       if (_onComplete) _onComplete({ stars, score: _score, accuracy: acc, bestStreak: _bestStreak });
@@ -17261,10 +17263,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
       // -- Main render -----------------------------------------------
+      // Every render() gets a number. The actual drawing happens a frame
+      // later, so when songs are switched quickly the older deferred draw
+      // could land after the newer one and leave the previous song on
+      // screen. A draw whose number is no longer the current one is
+      // dropped.
+      let _renderSeq = 0;
+
       function render(containerId, songId, options = {}) {
         const VF = _vf();
         const container = document.getElementById(containerId);
         if (!container) return;
+
+        const myGen = ++_renderSeq;
 
         if (!VF) {
           container.innerHTML = '<div class="sheet-error"><div class="ph-icon" style="font-size:32px;opacity:.3;">🎼</div><span>Sheet music loading...</span></div>';
@@ -17272,6 +17283,7 @@ document.addEventListener('DOMContentLoaded', () => {
           let _retries = 0;
           const _retry = setInterval(() => {
             _retries++;
+            if (myGen !== _renderSeq) { clearInterval(_retry); return; }
             const VF2 = _vf();
             if (VF2) {
               clearInterval(_retry);
@@ -17290,10 +17302,18 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
 
+        // Claim the song straight away. These two were only set once the
+        // deferred draw ran, so a redraw asked for in between - changing
+        // hands or note names does exactly that - still pointed at the
+        // previous song and dragged it back onto the screen.
+        _s.containerId = containerId;
+        _s.songId      = songId;
+
         container.innerHTML = '<div class="sheet-loading"><div class="sheet-loading-spinner"></div><span>Rendering...</span></div>';
 
         // Defer one frame so loading spinner renders before heavy work
         requestAnimationFrame(() => {
+          if (myGen !== _renderSeq) return;   // a newer render won
           try {
             _doRender(VF, container, song, containerId, songId, options);
           } catch(err) {
@@ -19355,8 +19375,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (banner) banner.classList.add('banner--hidden');
 
         const _songLbl = (typeof t === 'function') ? t('hero_pick_song', '🎵 Song') : '🎵 Song';
-        _setPhaseUI('Phase 4 · Play Along', false,
-          `<button class="metro-btn" id="hero-song-btn" onclick="LessonEngine.pickAnotherSong()">${_songLbl}</button>
+        // In Free Play the highway had no way to start the song over or
+        // step to another one: the only controls were the picker and the
+        // metronome. Icon-only so they fit beside the tempo group.
+        const _freeBtns = !_s.freePlay ? '' : `
+          <button class="metro-btn" onclick="LessonEngine.heroRestart()"
+            title="${_ht('rs_repeat','Repeat')}">🔄</button>
+          <button class="metro-btn" onclick="LessonEngine.heroHop(-1)"
+            title="${_ht('rs_prev','Previous')}">⏮</button>
+          <button class="metro-btn" onclick="LessonEngine.heroHop(1)"
+            title="${_ht('rs_next','Next')}">⏭</button>`;
+        _setPhaseUI(_s.freePlay ? `🎸 ${_ht('nav_freeplay','Free Play')}`
+                                : 'Phase 4 · Play Along', false,
+          `${_freeBtns}
+           <button class="metro-btn" id="hero-song-btn" onclick="LessonEngine.pickAnotherSong()">${_songLbl}</button>
            <button class="metro-btn metro-btn--on" id="metro-toggle-btn" onclick="LessonEngine._toggleMetronome()">
              <span class="metro-dot" id="metro-dot"></span>
              <span class="metro-label">Metro: On</span>
@@ -19453,6 +19485,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       function _callParent() {
+        // A Free Play run must not fall into the lesson's reward flow.
+        if (_s.freePlay) { heroExitToFreePlay(); return; }
         _stopPlayback();
         _startPhase5();
       }
@@ -19521,6 +19555,10 @@ document.addEventListener('DOMContentLoaded', () => {
       function _awardStars(stars) {
         // Remove parent review overlay
         document.getElementById('parent-review-overlay')?.remove();
+
+        // Free Play never writes to the quest: no stars, no completion,
+        // no unlocking the next song. Just go back where you came from.
+        if (_s.freePlay) { heroExitToFreePlay(); return; }
 
         // Save stars
         GamificationManager.awardStars(_s.songId, stars);
@@ -19607,6 +19645,9 @@ document.addEventListener('DOMContentLoaded', () => {
       //  PUBLIC API
       // ========================================================
       function startLesson(songId) {
+        // A lesson is a lesson: clear any leftover Free Play flag so the
+        // quest progression behaves normally.
+        _s.freePlay = false;
         // Stop any in-progress lesson
         _stopPlayback();
         _clearMIDI();
@@ -19685,6 +19726,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // -- Exit lesson confirmation -------------------------------
       function _confirmExit() {
+        // Nothing to lose in Free Play, and "leave this lesson?" would be
+        // the wrong question there.
+        if (_s.freePlay) { heroExitToFreePlay(); return; }
         document.getElementById('lesson-exit-modal-overlay')?.remove();
         const overlay = document.createElement('div');
         overlay.id = 'lesson-exit-modal-overlay';
@@ -19771,16 +19815,96 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.appendChild(overlay);
       }
 
+      // -- Free Play controls for the Piano Hero highway ---------
+      // Translation that falls back to English if i18n has not run yet.
+      function _ht(key, fallback) {
+        try {
+          if (typeof t === 'function') {
+            const v = t(key);
+            if (v && v !== key) return v;
+          }
+        } catch (e) {}
+        return fallback;
+      }
+
+      function isFreePlay() { return !!_s.freePlay; }
+
+      // Wipes whatever the highway left on screen. Shared by every exit
+      // route so no overlay survives into the next song.
+      function _clearHeroOverlays() {
+        document.getElementById('fn-star-screen')?.remove();
+        document.getElementById('lesson-mode-select-overlay')?.remove();
+        document.getElementById('lesson-exit-modal-overlay')?.remove();
+        document.getElementById('parent-review-overlay')?.remove();
+        document.querySelectorAll('.celebration-overlay,.confetti-wrap,.fn-star-screen,.parent-review-overlay')
+                .forEach(el => el.remove());
+      }
+
+      function heroRestart() {
+        if (!_s.songId) return;
+        _clearHeroOverlays();
+        startGuitarHeroMode(_s.songId, { freePlay: _s.freePlay });
+      }
+
+      // step = +1 next, -1 previous, through the same order the picker
+      // shows, wrapping at the ends.
+      function heroHop(step) {
+        if (typeof SONGS === 'undefined' || !SONGS.length) return;
+        let i = SONGS.findIndex(x => x.id === _s.songId);
+        if (i < 0) i = 0;
+        const target = SONGS[(i + step + SONGS.length) % SONGS.length];
+        if (!target) return;
+        _clearHeroOverlays();
+        startGuitarHeroMode(target.id, { freePlay: _s.freePlay });
+      }
+
+      // Back to Free Play without touching the quest progress.
+      function heroExitToFreePlay() {
+        _stopPlayback();
+        _clearMIDI();
+        _clearHeroOverlays();
+        if (typeof FallingNotes !== 'undefined') {
+          if (FallingNotes.stop) FallingNotes.stop();
+          if (FallingNotes.hide) FallingNotes.hide();
+        }
+        _s.freePlay = false;
+        if (typeof showScreen === 'function') showScreen('freeplay');
+      }
+
+      // The buttons shown on the end-of-song star screen. In Free Play the
+      // run is just a go at a song, so it leads back to Free Play instead
+      // of into the lesson's reward and unlock sequence.
+      function heroEndButtons() {
+        if (!_s.freePlay) {
+          return `
+            <button class="fn-star-btn fn-star-btn--again" onclick="LessonEngine._showPlayAgainModal()">🔄 ${_ht('rs_repeat','Play Again')}</button>
+            <button class="fn-star-btn fn-star-btn--continue" onclick="LessonEngine._callParent()">${_ht('btn_continue','Continue')} →</button>`;
+        }
+        return `
+          <button class="fn-star-btn fn-star-btn--again" onclick="LessonEngine.heroRestart()">🔄 ${_ht('rs_repeat','Repeat')}</button>
+          <button class="fn-star-btn fn-star-btn--again" onclick="LessonEngine.heroHop(-1)">⏮ ${_ht('rs_prev','Previous')}</button>
+          <button class="fn-star-btn fn-star-btn--continue" onclick="LessonEngine.heroHop(1)">⏭ ${_ht('rs_next','Next')}</button>
+          <button class="fn-star-btn fn-star-btn--again" onclick="LessonEngine.heroExitToFreePlay()">✖ ${_ht('hero_exit','Exit')}</button>`;
+      }
+
       // -- Start directly in Guitar Hero mode --------------------
       // Swap songs without leaving the highway: the hero screen had no
       // way back to the song list, so the only way to change song was to
       // go out to Free Play again.
       function pickAnotherSong() {
         if (typeof RecitalManager === 'undefined') return;
-        RecitalManager.showPicker(function (songId) { startGuitarHeroMode(songId); });
+        const free = !!_s.freePlay;
+        RecitalManager.showPicker(function (songId) {
+          startGuitarHeroMode(songId, { freePlay: free });
+        });
       }
 
-      function startGuitarHeroMode(songId) {
+      // opts.freePlay marks a run started from Free Play. Piano Hero reuses
+      // the lesson engine's phase 4, so without this flag finishing a song
+      // in Free Play ran the whole lesson ending: it awarded stars, marked
+      // the song completed and unlocked the next one on the quest map.
+      function startGuitarHeroMode(songId, opts) {
+        _s.freePlay = !!(opts && opts.freePlay);
         _stopPlayback();
         _clearMIDI();
         _s.midiHandlerId = Date.now();
@@ -19817,6 +19941,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       return {
         startLesson, loadSong, setTempo, startGuitarHeroMode, pickAnotherSong,
+        isFreePlay, heroRestart, heroHop, heroExitToFreePlay, heroEndButtons,
         _endPhase1, _advancePhase2, _triggerStuck, _callParent,
         _awardStars, _ensureControlBar,
         _toggleMetronome,
@@ -23164,7 +23289,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       function playSong(songId) {
         if (_mode() === 'hero') {
-          if (typeof LessonEngine !== 'undefined') LessonEngine.startGuitarHeroMode(songId);
+          if (typeof LessonEngine !== 'undefined') {
+            LessonEngine.startGuitarHeroMode(songId, { freePlay: true });
+          }
         } else if (typeof RecitalManager !== 'undefined') {
           RecitalManager.playSongNow(songId);
         }
@@ -23414,6 +23541,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_hand_right_say:'Right hand now! 👉',
         rs_hand_left_say:'Left hand now! 👈',
         rs_hand_both_say:'Both hands now! 🙌',
+        hero_exit:'Exit',
         rs_repeat:'Repeat',
         rs_repeat_t:'Start this song again from the beginning',
         rs_prev:'Previous',
@@ -23543,6 +23671,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_hand_right_say:'¡Ahora la derecha! 👉',
         rs_hand_left_say:'¡Ahora la izquierda! 👈',
         rs_hand_both_say:'¡Ahora las dos manos! 🙌',
+        hero_exit:'Salir',
         rs_repeat:'Repetir',
         rs_repeat_t:'Volver a empezar esta canción desde el principio',
         rs_prev:'Anterior',
