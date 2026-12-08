@@ -3,7 +3,7 @@
 App para aprender piano: lecciones, partituras que avanzan solas y juego
 libre, con teclado MIDI o con el teclado de la pantalla.
 
-**Abrir:** https://yaircardenas.github.io/little-maestro/
+**Abrir:** https://yaircardenas.github.io/little-piano/
 
 Para instalarla como aplicacion: abre ese enlace y, en el menu del
 navegador, elige **Instalar aplicacion** (o *Anadir a la pantalla de
