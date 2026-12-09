@@ -17,13 +17,29 @@ xcopy /Y /Q "..\midi\*" "midi\" >nul
 xcopy /Y /Q "..\assets\icon-*.png" "assets\" >nul
 
 echo Subiendo a GitHub...
-git add -A
-git commit -m "Actualizar la app" >nul 2>&1
-if errorlevel 1 echo (no habia cambios que subir)
-git push
+git -c safe.directory="%CD%" add -A
+if errorlevel 1 goto fallo
+git -c safe.directory="%CD%" diff --cached --quiet
+if errorlevel 2 goto fallo
+if errorlevel 1 (
+  git -c safe.directory="%CD%" commit -m "Actualizar la app"
+  if errorlevel 1 goto fallo
+) else (
+  echo (no habia cambios nuevos que guardar)
+)
+git -c safe.directory="%CD%" push
+if errorlevel 1 goto fallo
 
 echo.
 echo Listo. En unos 30 segundos la web estara actualizada.
 echo La app instalada se actualiza sola la proxima vez que la abras.
 echo.
 pause
+exit /b 0
+
+:fallo
+echo.
+echo No se pudo publicar en GitHub. Los cambios siguen guardados en esta carpeta.
+echo Revisa el error que aparece arriba antes de volver a intentarlo.
+pause
+exit /b 1
