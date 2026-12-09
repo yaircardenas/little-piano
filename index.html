@@ -3446,6 +3446,55 @@
       backdrop-filter: blur(4px);
       animation: meet-fade-in 0.2s ease;
     }
+    /* MIDI import: choosing which hand plays each part */
+    .mi-modal { max-width: 430px; }
+    .mi-file {
+      font-family: var(--font-heading, sans-serif);
+      font-size: 11px; font-weight: 700; letter-spacing: .02em;
+      color: var(--color-text-muted, #9CA3AF);
+      background: rgba(124,58,237,.14);
+      border: 1px solid rgba(124,58,237,.3);
+      border-radius: 999px; padding: 5px 12px; margin: 0 auto 12px;
+      display: inline-block;
+    }
+    .mi-rows {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 46vh; overflow-y: auto; margin-bottom: 14px;
+      text-align: left;
+    }
+    .mi-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 12px; padding: 9px 11px;
+    }
+    .mi-row-info { flex: 1 1 130px; min-width: 0; }
+    .mi-row-name {
+      font-family: var(--font-heading, sans-serif);
+      font-size: 13px; font-weight: 800; color: #fff;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .mi-row-meta {
+      font-size: 11px; color: var(--color-text-muted, #9CA3AF); margin-top: 2px;
+    }
+    .mi-row-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mi-opt {
+      font-family: var(--font-heading, sans-serif);
+      font-size: 11px; font-weight: 800; color: #D1D5DB;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 999px; padding: 6px 11px; cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .mi-opt:hover { background: rgba(255,255,255,.12); }
+    .mi-opt--on {
+      color: #fff; border-color: transparent;
+      background: linear-gradient(135deg, #7C3AED, #DB2777);
+    }
+    @media (max-width: 420px) {
+      .mi-row { flex-direction: column; align-items: stretch; }
+    }
+
     .lesson-exit-modal {
       background: var(--color-surface);
       border: 2px solid rgba(239,68,68,0.35);
@@ -14725,6 +14774,8 @@ const AudioEngine = (() => {
       case 'half':           return q * 2;
       case 'quarter':        return q;
       case 'eighth':         return q / 2;
+      case 'sixteenth':      return q / 4;
+      case 'dotted-eighth':  return q * 0.75;
       case 'dotted-quarter': return q * 1.5;
       case 'dotted-half':    return q * 3;
       default:               return q;
@@ -16188,7 +16239,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ahead of the music and correct presses scored nothing.
     const DURATION_BEATS = {'whole':4, 'half':2, 'quarter':1, 'eighth':0.5,
                             'dotted-quarter':1.5, 'dotted-half':3,
-                            'sixteenth':0.25};
+                            'dotted-eighth':0.75, 'sixteenth':0.25};
 
     // -- State -----------------------------------------------------
     let _canvas = null, _ctx = null, _active = false, _raf = null;
@@ -16995,6 +17046,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return { from: 'C' + fromOct, to: 'C' + Math.max(toOct + 1, fromOct + 1) };
       }
 
+      // Widens the keyboard so every note of a song has a key, keeping
+      // the familiar C3-C5 always on screen so nothing shifts about.
+      function fitToNotes(containerId, notes, opts) {
+        const want = rangeForNotes(notes);
+        const oct  = n => { const m = String(n).match(/(-?\d+)$/); return m ? parseInt(m[1], 10) : 3; };
+        const from = 'C' + Math.min(oct(want.from), oct(DEFAULT_FROM));
+        const to   = 'C' + Math.max(oct(want.to),   oct(DEFAULT_TO));
+        render(containerId, Object.assign({}, opts || {}, { from, to }));
+        return { from, to };
+      }
+
       function showNoteNames(bool) {
         _showNoteLabels = bool;
         for (const id in _containers) {
@@ -17088,6 +17150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showNoteNames,
         refreshNoteLabels,
         rangeForNotes,
+        fitToNotes,
         setClickCallback,
         setClickEnabled,
         getLayout,
@@ -17153,8 +17216,10 @@ document.addEventListener('DOMContentLoaded', () => {
         'half':           'h',
         'quarter':        'q',
         'eighth':         '8',
+        'sixteenth':      '16',
         'dotted-half':    'hd',
         'dotted-quarter': 'qd',
+        'dotted-eighth':  '8d',
       };
 
       // Duration → beats (for measure splitting)
@@ -17211,15 +17276,92 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
 
-      // -- Group flat note list into measures (4/4 = 4 beats each) --
-      function _groupMeasures(notes, bpm = 4) {
+      // Semitone value of a written note, for sorting a chord low to high
+      const _PITCH_STEP = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+      function _pitchOf(name) {
+        const m = String(name || '').match(/^([A-G])([b#]?)(-?\d+)$/);
+        if (!m) return 0;
+        return _PITCH_STEP[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)
+             + (parseInt(m[3], 10) + 1) * 12;
+      }
+
+      // Closest duration the renderer can actually draw
+      const _DRAWABLE = [
+        ['whole', 4], ['dotted-half', 3], ['half', 2], ['dotted-quarter', 1.5],
+        ['quarter', 1], ['dotted-eighth', 0.75], ['eighth', 0.5], ['sixteenth', 0.25],
+      ];
+      function _fitDur(beats) {
+        let best = 'quarter', diff = Infinity;
+        _DRAWABLE.forEach(([name, b]) => {
+          const d = Math.abs(Math.log(Math.max(beats, 0.01) / b));
+          if (d < diff) { diff = d; best = name; }
+        });
+        return best;
+      }
+
+      // A silence of any length, written as the few rests that fill it
+      function _restsFor(beats) {
+        const out = [];
+        let left = beats;
+        for (let guard = 0; guard < 6 && left > 0.2; guard++) {
+          const pick = _DRAWABLE.find(([, b]) => b <= left + 0.001);
+          if (!pick) break;
+          out.push({ rest: true, beats: pick[1], duration: pick[0], notes: [] });
+          left -= pick[1];
+        }
+        return out;
+      }
+
+      // What actually gets drawn for one hand: notes that share an onset
+      // become one chord, and the silence between onsets becomes rests.
+      // Songs that carry absolute beat positions (t) are laid out from
+      // them; the older songs have none, so their notes follow one after
+      // another exactly as they always did.
+      function _toGroups(handNotes) {
+        if (!handNotes || !handNotes.length) return [];
+
+        let acc = 0;
+        const stamped = handNotes.map(n => {
+          const b = (typeof n.t === 'number') ? n.t : acc;
+          if (typeof n.t !== 'number') acc += BEAT_MAP[n.duration] || 1;
+          return Object.assign({}, n, { _beat: b });
+        }).sort((a, b) => (a._beat - b._beat) || (_pitchOf(a.note) - _pitchOf(b.note)));
+
+        const chords = [];
+        let i = 0;
+        while (i < stamped.length) {
+          const beat = stamped[i]._beat, notes = [];
+          while (i < stamped.length && Math.abs(stamped[i]._beat - beat) < 0.001) {
+            notes.push(stamped[i]); i++;
+          }
+          chords.push({ beat, notes, rest: false });
+        }
+
+        const out = [];
+        chords.forEach((g, k) => {
+          const own  = Math.max.apply(null, g.notes.map(n => BEAT_MAP[n.duration] || 1));
+          const next = chords[k + 1];
+          const room = next ? (next.beat - g.beat) : own;
+          // A chord is never drawn longer than the space before the next
+          // one, or the following notes would be pushed out of their bar.
+          const show = (room > 0.001) ? Math.min(own, room) : own;
+          g.beats    = show;
+          g.duration = _fitDur(show);
+          out.push(g);
+          if (next && (room - show) > 0.2) _restsFor(room - show).forEach(r => out.push(r));
+        });
+        return out;
+      }
+
+      // -- Group what gets drawn into measures (4/4 = 4 beats each) --
+      function _groupMeasures(groups, bpm = 4) {
         const measures = [];
         let current = [];
         let beats   = 0;
 
-        notes.forEach(n => {
-          const b = BEAT_MAP[n.duration] || 1;
-          current.push(n);
+        groups.forEach(g => {
+          const b = (typeof g.beats === 'number') ? g.beats : (BEAT_MAP[g.duration] || 1);
+          current.push(g);
           beats += b;
           // Close measure when full (or overfilled - soft mode)
           if (beats >= bpm - 0.001) {
@@ -17369,7 +17511,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const beatsPerBar = parseInt(timeSig.split('/')[0], 10) || 4;
         const beatValue   = parseInt(timeSig.split('/')[1], 10) || 4;
 
-        parts.forEach(p => { p.measures = _groupMeasures(p.notes, beatsPerBar); });
+        parts.forEach(p => {
+          p.groups   = _toGroups(p.notes);
+          p.measures = _groupMeasures(p.groups, beatsPerBar);
+        });
         const twoHands    = parts.length === 2;
         const numMeasures = Math.max.apply(null, parts.map(p => p.measures.length).concat([0]));
         _s.twoHands = twoHands;
@@ -17408,44 +17553,66 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Turns one bar of one hand into VexFlow notes, recording a
         // reference for every note so it can be highlighted later.
-        function buildVfNotes(mNotes, clef) {
-          return mNotes.map(n => {
+        function buildVfNotes(groups, clef) {
+          return groups.map(g => {
+            if (g.rest) {
+              // Rests sit in the middle of the stave, where they are read
+              const key = (clef === 'bass') ? 'd/3' : 'b/4';
+              try {
+                return new VF.StaveNote({
+                  clef: clef, keys: [key],
+                  duration: _toVFDur(g.duration) + 'r',
+                });
+              } catch (e) {
+                return new VF.StaveNote({ clef: clef, keys: [key], duration: 'qr' });
+              }
+            }
+
             const vfNote = new VF.StaveNote({
               clef: clef,
-              keys: [_toVFKey(n.note)],
-              duration: _toVFDur(n.duration),
+              keys: g.notes.map(n => _toVFKey(n.note)),
+              duration: _toVFDur(g.duration),
             });
 
-            const acc = _getAccidental(n.note);
-            if (acc) vfNote.addAccidental(0, new VF.Accidental(acc));
+            g.notes.forEach((n, ix) => {
+              const acc = _getAccidental(n.note);
+              if (acc) {
+                try { vfNote.addAccidental(ix, new VF.Accidental(acc)); } catch (e) {}
+              }
 
-            if (_s.showNames) {
-              try {
-                const ann = new VF.Annotation(NoteNames.label(n.note, true));
-                ann.setFont('Arial', 9, 'bold');
-                if (ann.setVerticalJustification) {
-                  ann.setVerticalJustification(VF.Annotation.VerticalJustify
-                    ? VF.Annotation.VerticalJustify.BOTTOM : 3);
-                }
-                vfNote.addModifier(0, ann);
-              } catch(e) { /* skip if API differs */ }
-            }
+              // On a chord these would pile on top of each other, so the
+              // labels are only drawn for a single note.
+              if (_s.showNames && g.notes.length === 1) {
+                try {
+                  const ann = new VF.Annotation(NoteNames.label(n.note, true));
+                  ann.setFont('Arial', 9, 'bold');
+                  if (ann.setVerticalJustification) {
+                    ann.setVerticalJustification(VF.Annotation.VerticalJustify
+                      ? VF.Annotation.VerticalJustify.BOTTOM : 3);
+                  }
+                  vfNote.addModifier(ix, ann);
+                } catch(e) { /* skip if API differs */ }
+              }
 
-            if (_s.showFingers && n.finger) {
-              try {
-                const fing = new VF.Annotation(String(n.finger));
-                fing.setFont('Arial', 10, 'bold');
-                if (fing.setVerticalJustification) {
-                  fing.setVerticalJustification(VF.Annotation.VerticalJustify
-                    ? VF.Annotation.VerticalJustify.TOP : 1);
-                }
-                vfNote.addModifier(0, fing);
-              } catch(e) { /* skip if API differs */ }
-            }
+              if (_s.showFingers && n.finger && g.notes.length === 1) {
+                try {
+                  const fing = new VF.Annotation(String(n.finger));
+                  fing.setFont('Arial', 10, 'bold');
+                  if (fing.setVerticalJustification) {
+                    fing.setVerticalJustification(VF.Annotation.VerticalJustify
+                      ? VF.Annotation.VerticalJustify.TOP : 1);
+                  }
+                  vfNote.addModifier(ix, fing);
+                } catch(e) { /* skip if API differs */ }
+              }
 
-            _s.noteRefs.push({
-              vfNote, globalIdx: n._idx, songNote: n,
-              hand: clef === 'bass' ? 'left' : 'right',
+              // Every note of a chord points at the same drawn head, so
+              // highlighting any of them lights the whole chord.
+              _s.noteRefs.push({
+                vfNote, globalIdx: n._idx, songNote: n,
+                hand: clef === 'bass' ? 'left' : 'right',
+                chordSize: g.notes.length,
+              });
             });
             return vfNote;
           });
@@ -17526,7 +17693,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Remember which notes live in which bar, for the practice loop
             _s.measureMap[measureIdx] = drawn
-              .reduce((acc, d) => acc.concat(d.bar.map(n => n._idx)), [])
+              .reduce((acc, d) => acc.concat(
+                d.bar.reduce((ns, g) => ns.concat(
+                  g.rest ? [] : g.notes.map(n => n._idx)), [])), [])
               .sort((a, b) => a - b);
 
             x += staveW;
@@ -18822,11 +18991,44 @@ document.addEventListener('DOMContentLoaded', () => {
         return SONG_META[songId] || { era: '🎵', fact: 'Every note you play is a step on your musical journey!' };
       }
 
-      // -- Utility: get right-hand notes only -------------------
+      // Beats per written duration, to place a note in time
+      const _HERO_BEATS = {
+        'whole': 4, 'dotted-half': 3, 'half': 2, 'dotted-quarter': 1.5,
+        'quarter': 1, 'dotted-eighth': 0.75, 'eighth': 0.5, 'sixteenth': 0.25,
+      };
+
+      // Gives every note a beat position: its own when the song carries
+      // one, otherwise one after another as the older songs are written.
+      function _stampBeats(list) {
+        let b = 0;
+        return list.map(n => {
+          const at = (typeof n.t === 'number') ? n.t : b;
+          if (typeof n.t !== 'number') b += _HERO_BEATS[n.duration] || 1;
+          return Object.assign({}, n, { t: at });
+        });
+      }
+
+      // -- The notes the player has to play, for the hand they chose ---
+      // This used to be the right hand and nothing else, so picking left
+      // or both redrew the stave while the highway kept dropping the
+      // right-hand notes.
       function _rhNotes() {
         if (!_s.song) return [];
+        const mode = (typeof NoteNames !== 'undefined' && NoteNames.handMode)
+          ? NoteNames.handMode() : 'right';
         // gameSkip: true marks lower chord notes - exclude from gameplay, keep for audio
-        return _s.song.notes.filter(n => (!n.hand || n.hand === 'right') && !n.gameSkip);
+        const playable = _s.song.notes.filter(n => !n.gameSkip);
+        const rh = playable.filter(n => !n.hand || n.hand === 'right');
+        const lh = playable.filter(n => n.hand === 'left');
+
+        if (mode === 'left' && lh.length) return _stampBeats(lh);
+        if (mode === 'both' && lh.length) {
+          // Each hand is its own line starting at beat 0, so both are
+          // stamped separately and then merged in time.
+          return _stampBeats(rh).concat(_stampBeats(lh))
+                 .sort((a, b) => a.t - b.t);
+        }
+        return rh.length ? _stampBeats(rh) : _stampBeats(lh);
       }
 
       // -- Utility: enharmonic normalize (match keyboard sharps) -
@@ -19923,6 +20125,10 @@ document.addEventListener('DOMContentLoaded', () => {
         _s.songId = songId;
         _s.song   = song;
         _s.tempo  = 'normal';
+        if (typeof PianoKeyboard !== 'undefined' && PianoKeyboard.fitToNotes) {
+          const kb = document.getElementById('lesson-keyboard');
+          if (kb) PianoKeyboard.fitToNotes('lesson-keyboard', song.notes, { large: false });
+        }
         _ensureControlBar();
         if (typeof SheetMusic !== 'undefined') {
           SheetMusic.render('lesson-sheet-music', songId,
@@ -22195,7 +22401,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Beats per written duration - mirrors the notation renderer
       const BEATS = {
         'whole': 4, 'dotted-half': 3, 'half': 2,
-        'dotted-quarter': 1.5, 'quarter': 1, 'eighth': 0.5, 'sixteenth': 0.25,
+        'dotted-quarter': 1.5, 'quarter': 1, 'dotted-eighth': 0.75,
+        'eighth': 0.5, 'sixteenth': 0.25,
       };
 
       function _rt(key, fallback) {
@@ -22545,6 +22752,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // next time: recording it here covers every entry point, not just
         // the picker itself.
         _lastPickedId = song.id;
+        // A song that reaches outside the default two octaves - an
+        // imported one usually does - needs the keys to play it on.
+        if (typeof PianoKeyboard !== 'undefined' && PianoKeyboard.fitToNotes) {
+          const kb = document.getElementById('freeplay-keyboard');
+          if (kb && kb.children.length) {
+            PianoKeyboard.fitToNotes('freeplay-keyboard', song.notes, { large: true });
+          }
+        }
         const isRecital = !songIdOverride;
         if (isRecital) _sessionLabel = null;
 
@@ -22653,7 +22868,17 @@ document.addEventListener('DOMContentLoaded', () => {
           const o = Object.assign({}, x, { _idx: i });
           if (x.hand === 'left') lh.push(o); else rh.push(o);
         });
-        const stamp = list => { let b = 0; list.forEach(x => { x._beat = b; b += _beatsOf(x); }); };
+        // An imported song carries the real beat position of every note
+        // in t, chords included. Only the hand-written songs have none,
+        // and for those the notes still follow one after another.
+        const stamp = list => {
+          let b = 0;
+          list.forEach(x => {
+            if (typeof x.t === 'number') { x._beat = x.t; }
+            else { x._beat = b; b += _beatsOf(x); }
+          });
+          list.sort((p, q) => (p._beat - q._beat) || (p._idx - q._idx));
+        };
         stamp(rh); stamp(lh);
 
         if (mode === 'left' && lh.length) return lh;
@@ -23542,6 +23767,28 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_hand_left_say:'Left hand now! 👈',
         rs_hand_both_say:'Both hands now! 🙌',
         hero_exit:'Exit',
+        mi_err_notmidi:'That is not a MIDI file.',
+        mi_err_smpte:'SMPTE timecode MIDI files are not supported.',
+        mi_err_empty:'No playable notes found in that file.',
+        mi_err_allomitted:'Every part was left out - nothing to import.',
+        mi_err_storage:'Out of browser storage - could not save.',
+        mi_err_read:'Could not read that MIDI file.',
+        mi_err_file:'Could not read that file.',
+        mi_default_title:'Imported Song',
+        mi_composer:'Imported',
+        mi_funfact:'You imported this song yourself from a MIDI file!',
+        mi_assign_title:'Which hand plays what?',
+        mi_assign_unsure:'I could not tell the hands apart with confidence - please check.',
+        mi_assign_sure:'This is my guess. Change it if you like.',
+        mi_omit:'Skip',
+        mi_split:'Both (split)',
+        mi_track:'Track',
+        mi_channel:'Ch',
+        mi_notes:'notes',
+        mi_format:'Type',
+        mi_import:'Import',
+        mi_one_hand:'right hand',
+        mi_two_hands:'two hands',
         rs_repeat:'Repeat',
         rs_repeat_t:'Start this song again from the beginning',
         rs_prev:'Previous',
@@ -23672,6 +23919,28 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_hand_left_say:'¡Ahora la izquierda! 👈',
         rs_hand_both_say:'¡Ahora las dos manos! 🙌',
         hero_exit:'Salir',
+        mi_err_notmidi:'Ese archivo no es un MIDI.',
+        mi_err_smpte:'Los MIDI con código de tiempo SMPTE no son compatibles.',
+        mi_err_empty:'No hay notas que se puedan tocar en ese archivo.',
+        mi_err_allomitted:'Has dejado fuera todas las partes, no hay nada que importar.',
+        mi_err_storage:'No queda espacio en el navegador, no se pudo guardar.',
+        mi_err_read:'No se pudo leer ese archivo MIDI.',
+        mi_err_file:'No se pudo leer ese archivo.',
+        mi_default_title:'Canción importada',
+        mi_composer:'Importada',
+        mi_funfact:'¡Esta canción la importaste tú desde un archivo MIDI!',
+        mi_assign_title:'¿Qué toca cada mano?',
+        mi_assign_unsure:'No he podido distinguir las manos con seguridad. Compruébalo, por favor.',
+        mi_assign_sure:'Esto es lo que he deducido. Cámbialo si quieres.',
+        mi_omit:'Quitar',
+        mi_split:'Ambas (separar)',
+        mi_track:'Pista',
+        mi_channel:'Canal',
+        mi_notes:'notas',
+        mi_format:'Tipo',
+        mi_import:'Importar',
+        mi_one_hand:'mano derecha',
+        mi_two_hands:'dos manos',
         rs_repeat:'Repetir',
         rs_repeat_t:'Volver a empezar esta canción desde el principio',
         rs_prev:'Anterior',
@@ -23876,24 +24145,45 @@ document.addEventListener('DOMContentLoaded', () => {
        ================================================================ */
     const MidiImport = (() => {
       const STORE_KEY = 'littlemaestro_custom_songs';
-      const LOW  = 48;   // C3 - lowest key the keyboard can show
-      const HIGH = 72;   // C5 - highest key the keyboard can show
       const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
-      // Only durations the notation renderer knows how to draw
+      // Durations the notation renderer can draw, longest first.
       const DURS = [
-        { name: 'whole',          beats: 4   },
-        { name: 'dotted-half',    beats: 3   },
-        { name: 'half',           beats: 2   },
-        { name: 'dotted-quarter', beats: 1.5 },
-        { name: 'quarter',        beats: 1   },
-        { name: 'eighth',         beats: 0.5 },
+        { name: 'whole',          beats: 4    },
+        { name: 'dotted-half',    beats: 3    },
+        { name: 'half',           beats: 2    },
+        { name: 'dotted-quarter', beats: 1.5  },
+        { name: 'quarter',        beats: 1    },
+        { name: 'dotted-eighth',  beats: 0.75 },
+        { name: 'eighth',         beats: 0.5  },
+        { name: 'sixteenth',      beats: 0.25 },
       ];
+
+      const GRID        = 0.25;   // onsets and lengths snap to sixteenths
+      const DRUM_CHAN   = 9;      // GM percussion, 0-based
+      const MIN_MIDI    = 21;     // A0
+      const MAX_MIDI    = 108;    // C8
+
+      function _t(key, fallback) {
+        try {
+          if (typeof t === 'function') {
+            const v = t(key);
+            if (v && v !== key) return v;
+          }
+        } catch (e) {}
+        return fallback;
+      }
 
       function _midiToName(m) {
         return NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
       }
 
+      function _snap(beats) {
+        return Math.round(beats / GRID) * GRID;
+      }
+
+      // Closest drawable duration by ratio, so a half is not mistaken for
+      // a whole just because both are far from the real length in beats.
       function _nearestDuration(beats) {
         let best = DURS[DURS.length - 1], bestDiff = Infinity;
         DURS.forEach(d => {
@@ -23903,7 +24193,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return best.name;
       }
 
-      // -- Parse a Standard MIDI File into raw note on/off pairs -----
+      // ==========================================================
+      //  PARSE - a Standard MIDI File, keeping everything
+      // ==========================================================
+      // Returns the file as it really is: every track with its name and
+      // channels, every note with its tick, length, velocity and voice,
+      // plus the tempo and time signature map. Nothing is merged or
+      // thrown away here - that is the caller's decision.
       function parse(buffer) {
         const dv = new DataView(buffer);
         let p = 0;
@@ -23914,117 +24210,329 @@ document.addEventListener('DOMContentLoaded', () => {
         const vlq = () => { let v = 0, b; do { b = u8(); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
 
         if (dv.byteLength < 14 || str(4) !== 'MThd') {
-          throw new Error('That is not a MIDI file.');
+          throw new Error(_t('mi_err_notmidi', 'That is not a MIDI file.'));
         }
-        const hdrLen = u32();
-        u16();                       // format - every track gets merged anyway
+        const hdrLen   = u32();
+        const format   = u16();
         const ntrks    = u16();
         const division = u16();
         p = 8 + hdrLen;
 
-        if (division & 0x8000) throw new Error('SMPTE timecode MIDI files are not supported.');
+        if (division & 0x8000) {
+          throw new Error(_t('mi_err_smpte', 'SMPTE timecode MIDI files are not supported.'));
+        }
         const tpq = division || 480;
 
-        const raw = [];
+        const tracks   = [];
+        const tempos   = [];
+        const timeSigs = [];
+
         for (let tr = 0; tr < ntrks && p + 8 <= dv.byteLength; tr++) {
           const id  = str(4);
           const len = u32();
           const end = Math.min(p + len, dv.byteLength);
           if (id !== 'MTrk') { p = end; continue; }
 
+          const track = { index: tr, name: '', notes: [], channels: [] };
+          // Note-ons wait here for their note-off. Keyed by channel and
+          // pitch, per track: a global table would pair a note-on from
+          // one track with a note-off from another.
+          const open = {};
           let tick = 0, running = 0;
+
           while (p < end) {
             tick += vlq();
             if (p >= end) break;
             let status = dv.getUint8(p);
             if (status & 0x80) { p++; running = status; } else { status = running; }
 
-            if (status === 0xff) {                 // meta event
-              u8();
-              // vlq() moves p past the length bytes, but 'p += vlq()' would
-              // throw that away: JS reads p before the call and then assigns
-              // old p + length. Keep the length in a variable.
-              const len = vlq();
-              p += len;
+            if (status === 0xff) {
+              const type = u8();
+              const mlen = vlq();
+              const at   = p;
+              if (type === 0x03 && !track.name) {           // track name
+                let nm = '';
+                for (let i = 0; i < mlen; i++) nm += String.fromCharCode(dv.getUint8(at + i));
+                track.name = nm.replace(/[^\x20-\x7e]/g, '').trim();
+              } else if (type === 0x51 && mlen >= 3) {      // set tempo
+                const us = (dv.getUint8(at) << 16) | (dv.getUint8(at + 1) << 8) | dv.getUint8(at + 2);
+                if (us > 0) tempos.push({ tick, usPerQuarter: us });
+              } else if (type === 0x58 && mlen >= 2) {      // time signature
+                const num = dv.getUint8(at);
+                const den = Math.pow(2, dv.getUint8(at + 1));
+                if (num > 0 && den > 0) timeSigs.push({ tick, num, den });
+              }
+              p = at + mlen;
             } else if (status === 0xf0 || status === 0xf7) {
-              const len = vlq();                   // sysex
-              p += len;
+              const mlen = vlq();
+              p += mlen;
             } else {
               const type = status & 0xf0;
+              const chan = status & 0x0f;
               if (type === 0x90 || type === 0x80) {
-                const note = u8(), vel = u8();
-                raw.push({ tick, on: type === 0x90 && vel > 0, midi: note });
+                const midi = u8(), vel = u8();
+                const key  = chan * 128 + midi;
+                if (type === 0x90 && vel > 0) {
+                  (open[key] = open[key] || []).push({ tick, vel });
+                } else {
+                  const started = open[key] && open[key].shift();
+                  if (started && tick > started.tick) {
+                    track.notes.push({
+                      tick: started.tick,
+                      dur:  tick - started.tick,
+                      midi, vel: started.vel, channel: chan,
+                    });
+                  }
+                }
+                if (track.channels.indexOf(chan) < 0) track.channels.push(chan);
               } else if (type === 0xa0 || type === 0xb0 || type === 0xe0) {
                 p += 2;
               } else if (type === 0xc0 || type === 0xd0) {
                 p += 1;
               } else {
-                break;                             // corrupt - give up on this track
+                break;                    // corrupt - abandon this track
               }
             }
           }
+
+          // A note still held at the end of the track gets a sensible
+          // length instead of vanishing.
+          Object.keys(open).forEach(k => {
+            (open[k] || []).forEach(o => {
+              const chan = Math.floor(k / 128), midi = k % 128;
+              track.notes.push({ tick: o.tick, dur: tpq, midi, vel: o.vel, channel: chan });
+            });
+          });
+
+          track.notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
+          tracks.push(track);
           p = end;
         }
 
-        // At the same tick a note-off must be handled before a note-on,
-        // otherwise a repeated note pairs with the wrong start.
-        raw.sort((a, b) => a.tick - b.tick || (a.on ? 1 : 0) - (b.on ? 1 : 0));
+        const total = tracks.reduce((n, tk) => n + tk.notes.length, 0);
+        if (!total) throw new Error(_t('mi_err_empty', 'No playable notes found in that file.'));
 
-        const open = {}, notes = [];
-        raw.forEach(e => {
-          if (e.on) {
-            (open[e.midi] = open[e.midi] || []).push(e.tick);
+        tempos.sort((a, b) => a.tick - b.tick);
+        timeSigs.sort((a, b) => a.tick - b.tick);
+        return { format, tpq, ntrks, tracks, tempos, timeSigs, noteCount: total };
+      }
+
+      // ==========================================================
+      //  VOICES - the lines the file is really made of
+      // ==========================================================
+      // One voice per track and channel. That is the same split for a
+      // type 1 file, where the hands are usually separate tracks, and a
+      // type 0 file, where everything shares one track but the hands
+      // still tend to sit on different channels.
+      function _voices(parsed) {
+        const map = [];
+        parsed.tracks.forEach(track => {
+          const byChan = {};
+          track.notes.forEach(n => {
+            (byChan[n.channel] = byChan[n.channel] || []).push(n);
+          });
+          Object.keys(byChan).map(Number).sort((a, b) => a - b).forEach(chan => {
+            const notes = byChan[chan];
+            const pitches = notes.map(n => n.midi);
+            map.push({
+              id:        map.length,
+              track:     track.index,
+              trackName: track.name,
+              channel:   chan,
+              notes,
+              count:     notes.length,
+              low:       Math.min.apply(null, pitches),
+              high:      Math.max.apply(null, pitches),
+              mean:      pitches.reduce((a, b) => a + b, 0) / pitches.length,
+              isDrums:   chan === DRUM_CHAN,
+            });
+          });
+        });
+        return map;
+      }
+
+      // Does this voice play more than one note at a time?
+      function _isPolyphonic(notes) {
+        const sorted = notes.slice().sort((a, b) => a.tick - b.tick);
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i].tick < sorted[i - 1].tick + sorted[i - 1].dur * 0.5) return true;
+        }
+        return false;
+      }
+
+      // Where to cut a single two-handed line in two. The widest gap in
+      // the pitches used beats a fixed middle C, because a piece may sit
+      // entirely above or below it.
+      function _splitPoint(notes) {
+        const used = Array.from(new Set(notes.map(n => n.midi))).sort((a, b) => a - b);
+        if (used.length < 2) return null;
+        let bestGap = 0, bestAt = null;
+        for (let i = 1; i < used.length; i++) {
+          const gap = used[i] - used[i - 1];
+          // Only a real break between registers counts, not a step or two
+          if (gap > bestGap && gap >= 5) { bestGap = gap; bestAt = used[i - 1] + Math.floor(gap / 2); }
+        }
+        if (bestAt !== null) return bestAt;
+        const lo = used[0], hi = used[used.length - 1];
+        return (hi - lo) >= 14 ? Math.round((lo + hi) / 2) : null;
+      }
+
+      // ==========================================================
+      //  HANDS - guess, and say how sure the guess is
+      // ==========================================================
+      function analyze(parsed) {
+        const voices = _voices(parsed);
+        const play   = voices.filter(v => !v.isDrums && v.count > 0);
+        let ambiguous = false, reason = '';
+
+        if (!play.length) {
+          // A drum-only file has nothing to learn on the piano, but the
+          // notes are still there, so let the player decide.
+          voices.forEach(v => { v.hand = 'right'; });
+          return { voices, split: null, ambiguous: true, reason: 'drums' };
+        }
+
+        let split = null;
+
+        if (play.length === 1) {
+          const only = play[0];
+          const sp   = _splitPoint(only.notes);
+          if (sp !== null && _isPolyphonic(only.notes)) {
+            // One line carrying both hands: cut it by register.
+            split    = sp;
+            only.hand = 'split';
+            ambiguous = true;
+            reason    = 'single-track-split';
           } else {
-            const start = open[e.midi] && open[e.midi].shift();
-            if (start !== undefined && e.tick > start) {
-              notes.push({ start, dur: e.tick - start, midi: e.midi });
-            }
+            only.hand = 'right';
+            reason    = 'single-voice';
           }
-        });
+        } else {
+          // Several lines: the lower ones are the left hand. Sorting by
+          // average pitch is what separates a bass line from a melody.
+          const sorted = play.slice().sort((a, b) => a.mean - b.mean);
+          const lowest  = sorted[0];
+          const highest = sorted[sorted.length - 1];
+          const mid     = (lowest.mean + highest.mean) / 2;
+          sorted.forEach(v => { v.hand = v.mean < mid ? 'left' : 'right'; });
 
-        if (!notes.length) throw new Error('No playable notes found in that file.');
-        return { tpq, notes };
-      }
-
-      // -- Chords and accompaniment collapse to a single melody line --
-      function _toMelody(parsed) {
-        const { tpq, notes } = parsed;
-        notes.sort((a, b) => a.start - b.start || b.midi - a.midi);
-
-        const mono = [];
-        notes.forEach(n => {
-          const last = mono[mono.length - 1];
-          // Same onset, or starting inside the previous note: the higher
-          // note already won (list is sorted highest-first), so skip.
-          if (last && n.start < last.start + Math.max(1, last.dur * 0.5)) return;
-          mono.push({ start: n.start, dur: n.dur, midi: n.midi });
-        });
-
-        // Never let a note run past the start of the next one
-        for (let i = 0; i < mono.length - 1; i++) {
-          mono[i].dur = Math.min(mono[i].dur, mono[i + 1].start - mono[i].start);
+          // Overlapping registers mean the guess is a coin toss.
+          const overlap = lowest.high > highest.low;
+          const spread  = highest.mean - lowest.mean;
+          if (spread < 7 || overlap) { ambiguous = true; reason = 'registers-overlap'; }
+          else reason = 'tracks-by-register';
         }
 
-        return mono.map(n => ({ midi: n.midi, beats: Math.max(n.dur / tpq, 0.125) }));
+        voices.filter(v => v.isDrums).forEach(v => { v.hand = 'omit'; });
+        voices.filter(v => !v.hand).forEach(v => { v.hand = 'right'; });
+
+        return { voices, split, ambiguous, reason };
       }
 
-      // -- Shift octaves until the melody fits the 25 visible keys ----
-      function _fitRange(seq) {
-        if (!seq.length) return seq;
-        let shift = 0;
-        for (let guard = 0; guard < 8; guard++) {
-          const lo = Math.min(...seq.map(n => n.midi + shift));
-          const hi = Math.max(...seq.map(n => n.midi + shift));
-          if (lo < LOW  && hi + 12 <= HIGH) { shift += 12; continue; }
-          if (hi > HIGH && lo - 12 >= LOW)  { shift -= 12; continue; }
-          break;
-        }
-        return seq.map(n => {
-          let m = n.midi + shift;
-          while (m < LOW)  m += 12;   // fold strays back in
-          while (m > HIGH) m -= 12;
-          return { midi: m, beats: n.beats };
+      // ==========================================================
+      //  BUILD - turn the file into a song, keeping the timing
+      // ==========================================================
+      // hands: { [voiceId]: 'right' | 'left' | 'omit' }, and splitAt for
+      // a single line that carries both hands.
+      function build(parsed, analysis, fileName, hands, splitAt) {
+        const tpq  = parsed.tpq;
+        const map  = hands || {};
+        const cut  = (splitAt === undefined || splitAt === null) ? analysis.split : splitAt;
+
+        const picked = [];
+        analysis.voices.forEach(v => {
+          const want = map[v.id] || v.hand || 'right';
+          if (want === 'omit') return;
+          v.notes.forEach(n => {
+            let hand = want;
+            if (want === 'split') hand = (cut !== null && n.midi <= cut) ? 'left' : 'right';
+            picked.push({ n, hand, voice: v });
+          });
         });
+
+        if (!picked.length) {
+          throw new Error(_t('mi_err_allomitted', 'Every part was left out - nothing to import.'));
+        }
+
+        // Absolute beat positions, kept from the file instead of being
+        // rebuilt by stacking durations end to end.
+        const notes = picked.map(({ n, hand, voice }) => {
+          const midi = Math.min(MAX_MIDI, Math.max(MIN_MIDI, n.midi));
+          const beat = Math.max(0, _snap(n.tick / tpq));
+          const len  = Math.max(GRID, _snap(n.dur / tpq));
+          return {
+            note:     _midiToName(midi),
+            duration: _nearestDuration(len),
+            hand,
+            t:        beat,
+            track:    voice.track,
+            channel:  voice.channel,
+          };
+        });
+
+        // Right hand first, then left, each in time order: the order the
+        // rest of the app expects, with notes that share a beat kept
+        // together so they read as one chord.
+        const order = h => notes.filter(x => x.hand === h)
+                                .sort((a, b) => a.t - b.t || a.note.localeCompare(b.note));
+        const rh = order('right'), lh = order('left');
+        const ordered = rh.concat(lh);
+
+        // Tempo from the file, with the practice speeds built around it
+        const us  = parsed.tempos.length ? parsed.tempos[0].usPerQuarter : 500000;
+        const raw = 60000000 / us;
+        const bpm = Math.min(200, Math.max(30, Math.round(raw)));
+        const pct = f => Math.min(220, Math.max(24, Math.round(bpm * f)));
+
+        const ts      = parsed.timeSigs.length ? parsed.timeSigs[0] : { num: 4, den: 4 };
+        const timeSig = ts.num + '/' + ts.den;
+
+        const title = String(fileName || '')
+          .replace(/\.(mid|midi)$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .trim() || _t('mi_default_title', 'Imported Song');
+
+        const tracks = analysis.voices.map(v => ({
+          id:      v.id,
+          track:   v.track,
+          name:    v.trackName || '',
+          channel: v.channel,
+          hand:    map[v.id] || v.hand,
+          count:   v.count,
+          low:     _midiToName(v.low),
+          high:    _midiToName(v.high),
+        }));
+
+        return {
+          id: _nextId(),
+          title,
+          composer: _t('mi_composer', 'Imported'),
+          world: 99,
+          difficulty: Math.min(10, Math.max(1, Math.round(ordered.length / 60))),
+          funFact: _t('mi_funfact', 'You imported this song yourself from a MIDI file!'),
+          rightHandOnly: lh.length === 0,
+          isBonus: true,        // keeps it out of the lesson progression
+          isImported: true,
+          alwaysUnlocked: true,
+          timeSig,
+          bpm: {
+            turtle: pct(0.55), normal: bpm,
+            rabbit: pct(1.25), rocket: pct(1.5),
+          },
+          sourceTempo:   bpm,
+          sourceTimeSig: timeSig,
+          midiFormat:    parsed.format,
+          tracks,
+          notes: ordered,
+        };
+      }
+
+      // Straight-through import with the automatic hand guess. Kept for
+      // callers that just want a song out of a buffer.
+      function toSong(buffer, fileName) {
+        const parsed   = parse(buffer);
+        const analysis = analyze(parsed);
+        return build(parsed, analysis, fileName, null, null);
       }
 
       function _nextId() {
@@ -24035,44 +24543,20 @@ document.addEventListener('DOMContentLoaded', () => {
         return id;
       }
 
-      function toSong(buffer, fileName) {
-        const seq = _fitRange(_toMelody(parse(buffer)));
-        const notes = seq.map(n => ({
-          note: _midiToName(n.midi),
-          duration: _nearestDuration(n.beats),
-          hand: 'right',
-        }));
-
-        const title = String(fileName || '')
-          .replace(/\.(mid|midi)$/i, '')
-          .replace(/[_-]+/g, ' ')
-          .trim() || 'Imported Song';
-
-        return {
-          id: _nextId(),
-          title,
-          composer: 'Imported',
-          world: 99,
-          difficulty: Math.min(10, Math.max(1, Math.round(notes.length / 40))),
-          funFact: 'You imported this song yourself from a MIDI file!',
-          rightHandOnly: true,
-          isBonus: true,       // keeps it out of the lesson progression
-          isImported: true,
-          alwaysUnlocked: true,
-          bpm: { turtle: 50, normal: 72, rabbit: 90, rocket: 108 },
-          notes,
-        };
-      }
-
-      // -- Storage ---------------------------------------------------
+      // ==========================================================
+      //  Storage
+      // ==========================================================
       function _load() {
         try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); }
         catch (e) { return []; }
       }
 
       function _save(list) {
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); }
-        catch (e) { _toast('Out of browser storage - could not save.', false); }
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); return true; }
+        catch (e) {
+          _toast(_t('mi_err_storage', 'Out of browser storage - could not save.'), false);
+          return false;
+        }
       }
 
       function mergeStored() {
@@ -24111,7 +24595,9 @@ document.addEventListener('DOMContentLoaded', () => {
         try { localStorage.removeItem(STORE_KEY); } catch (e) {}
       }
 
-      // -- Feedback --------------------------------------------------
+      // ==========================================================
+      //  Feedback
+      // ==========================================================
       function _toast(msg, ok) {
         const el = document.createElement('div');
         el.textContent = msg;
@@ -24124,7 +24610,122 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => el.remove(), 4000);
       }
 
-      // -- File picker -----------------------------------------------
+      // ==========================================================
+      //  Hand assignment dialog
+      // ==========================================================
+      let _pending = null;      // { parsed, analysis, fileName }
+
+      function _handLabel(h) {
+        return h === 'left'  ? _t('set_hand_left',  'Left')
+             : h === 'omit'  ? _t('mi_omit',        'Skip')
+             : h === 'split' ? _t('mi_split',       'Both (split)')
+                             : _t('set_hand_right', 'Right');
+      }
+
+      function _voiceTitle(v) {
+        if (v.trackName) return v.trackName;
+        return _t('mi_track', 'Track') + ' ' + (v.track + 1) +
+               ' · ' + _t('mi_channel', 'Ch') + ' ' + (v.channel + 1);
+      }
+
+      function _showAssign(parsed, analysis, fileName) {
+        _pending = { parsed, analysis, fileName };
+        document.getElementById('midi-assign-overlay')?.remove();
+
+        const rows = analysis.voices.map(v => {
+          const opts = ['right', 'left', 'omit'].concat(v.hand === 'split' ? ['split'] : []);
+          return `
+            <div class="mi-row">
+              <div class="mi-row-info">
+                <div class="mi-row-name">${_voiceTitle(v)}${v.isDrums ? ' \u{1F941}' : ''}</div>
+                <div class="mi-row-meta">${v.count} ${_t('mi_notes', 'notes')} · ${_midiToName(v.low)}–${_midiToName(v.high)}</div>
+              </div>
+              <div class="mi-row-btns" data-voice="${v.id}">
+                ${opts.map(o => `
+                  <button class="mi-opt ${v.hand === o ? 'mi-opt--on' : ''}"
+                    data-hand="${o}"
+                    onclick="MidiImport._setHand(${v.id}, '${o}')">${_handLabel(o)}</button>`).join('')}
+              </div>
+            </div>`;
+        }).join('');
+
+        const fmt = _t('mi_format', 'Type') + ' ' + parsed.format;
+        const tempo = parsed.tempos.length
+          ? Math.round(60000000 / parsed.tempos[0].usPerQuarter) : 120;
+        const ts = parsed.timeSigs.length
+          ? parsed.timeSigs[0].num + '/' + parsed.timeSigs[0].den : '4/4';
+
+        const overlay = document.createElement('div');
+        overlay.id = 'midi-assign-overlay';
+        overlay.className = 'lesson-exit-modal-overlay';
+        overlay.innerHTML = `
+          <div class="lesson-exit-modal mi-modal">
+            <div class="lesson-exit-modal-icon">\u{1F3B9}</div>
+            <div class="lesson-exit-modal-title">${_t('mi_assign_title', 'Which hand plays what?')}</div>
+            <div class="lesson-exit-modal-sub">${
+              analysis.ambiguous
+                ? _t('mi_assign_unsure', 'I could not tell the hands apart with confidence - please check.')
+                : _t('mi_assign_sure', 'This is my guess. Change it if you like.')
+            }</div>
+            <div class="mi-file">${fmt} · ${tempo} BPM · ${ts} · ${parsed.noteCount} ${_t('mi_notes', 'notes')}</div>
+            <div class="mi-rows">${rows}</div>
+            <div class="lesson-exit-modal-btns">
+              <button class="lesson-btn lesson-btn--primary" onclick="MidiImport._confirmAssign()">${_t('mi_import', 'Import')}</button>
+              <button class="lesson-btn" onclick="MidiImport._cancelAssign()">${_t('rec_pick_close', 'Close')}</button>
+            </div>
+          </div>`;
+        document.body.appendChild(overlay);
+      }
+
+      function _setHand(voiceId, hand) {
+        if (!_pending) return;
+        const v = _pending.analysis.voices.find(x => x.id === voiceId);
+        if (!v) return;
+        v.hand = hand;
+        const box = document.querySelector(`.mi-row-btns[data-voice="${voiceId}"]`);
+        if (box) {
+          box.querySelectorAll('.mi-opt').forEach(b => {
+            b.classList.toggle('mi-opt--on', b.dataset.hand === hand);
+          });
+        }
+      }
+
+      function _cancelAssign() {
+        _pending = null;
+        document.getElementById('midi-assign-overlay')?.remove();
+      }
+
+      function _confirmAssign() {
+        if (!_pending) return;
+        const { parsed, analysis, fileName } = _pending;
+        const hands = {};
+        analysis.voices.forEach(v => { hands[v.id] = v.hand; });
+        let song;
+        try {
+          song = build(parsed, analysis, fileName, hands, analysis.split);
+        } catch (err) {
+          _toast(err.message || _t('mi_err_read', 'Could not read that MIDI file.'), false);
+          return;
+        }
+        _cancelAssign();
+        _finish(song);
+      }
+
+      function _finish(song) {
+        addSong(song);
+        const hands = song.rightHandOnly
+          ? _t('mi_one_hand', 'right hand')
+          : _t('mi_two_hands', 'two hands');
+        _toast('"' + song.title + '" · ' + song.notes.length + ' ' +
+               _t('mi_notes', 'notes') + ' · ' + hands, true);
+        if (typeof RecitalManager !== 'undefined' && document.getElementById('recital-picker-overlay')) {
+          RecitalManager.showPicker();
+        }
+      }
+
+      // ==========================================================
+      //  File picker
+      // ==========================================================
       function pickFile() {
         let input = document.getElementById('midi-import-input');
         if (!input) {
@@ -24146,27 +24747,40 @@ document.addEventListener('DOMContentLoaded', () => {
       function importFile(file) {
         const reader = new FileReader();
         reader.onload = () => {
-          let song;
+          let parsed, analysis;
           try {
-            song = toSong(reader.result, file.name);
+            parsed   = parse(reader.result);
+            analysis = analyze(parsed);
           } catch (err) {
-            _toast(err.message || 'Could not read that MIDI file.', false);
+            _toast(err.message || _t('mi_err_read', 'Could not read that MIDI file.'), false);
             return;
           }
-          addSong(song);
-          _toast('"' + song.title + '" imported - ' + song.notes.length + ' notes', true);
-          // Refresh the picker if it is open so the song shows up now
-          if (typeof RecitalManager !== 'undefined' && document.getElementById('recital-picker-overlay')) {
-            RecitalManager.showPicker();
+          // One unmistakable part imports straight away; anything with
+          // more than one line, or a guess we are unsure of, gets asked.
+          const parts = analysis.voices.filter(v => v.hand !== 'omit').length;
+          if (analysis.ambiguous || parts > 1) {
+            _showAssign(parsed, analysis, file.name);
+            return;
           }
+          let song;
+          try {
+            song = build(parsed, analysis, file.name, null, null);
+          } catch (err) {
+            _toast(err.message || _t('mi_err_read', 'Could not read that MIDI file.'), false);
+            return;
+          }
+          _finish(song);
         };
-        reader.onerror = () => _toast('Could not read that file.', false);
+        reader.onerror = () => _toast(_t('mi_err_file', 'Could not read that file.'), false);
         reader.readAsArrayBuffer(file);
       }
 
-      return { parse, toSong, pickFile, importFile, addSong, mergeStored, list, remove, removeAll };
+      return {
+        parse, analyze, build, toSong,
+        pickFile, importFile, addSong, mergeStored, list, remove, removeAll,
+        _setHand, _confirmAssign, _cancelAssign,
+      };
     })();
-
     window.MidiImport = MidiImport;
 
     // Load previously imported songs before any screen renders

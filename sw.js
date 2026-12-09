@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v1';
+const VERSION = 'v2';   // MIDI import keeps both hands, chords and timing
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {
