@@ -1717,6 +1717,84 @@
       border-color: rgba(124,58,237,0.2);
       box-shadow: none;
     }
+    /* -- Piano Hero: pause ------------------------------------- */
+    /* The highway leaves roughly 95px clear on either side, so the
+       button sits in that gap and covers no falling note. */
+    #hero-pause-btn { display: none; }
+    #screen-lesson.lesson-gh-active #hero-pause-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      top: 74px;
+      right: 16px;
+      width: 62px;
+      height: 62px;
+      padding: 0;
+      border-radius: 50%;
+      z-index: 60;
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+      color: #E9D8FD;
+      background: rgba(22,13,42,0.9);
+      border: 2px solid rgba(167,139,250,0.45);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.5);
+      -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, border-color .12s ease;
+    }
+    #screen-lesson.lesson-gh-active #hero-pause-btn:active { transform: scale(0.93); }
+
+    /* Paused: the highway steps back and the score, already drawn and
+       already following the song, is simply uncovered. */
+    #screen-lesson.gh-paused #falling-notes-highway { opacity: 0.12; }
+    #screen-lesson.lesson-gh-active.gh-paused #lesson-panel-sheet {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 55;
+    }
+    #screen-lesson.lesson-gh-active.gh-paused #hero-pause-btn {
+      border-color: rgba(16,185,129,0.6);
+      color: #6EE7B7;
+    }
+    .gh-paused-tag {
+      position: absolute;
+      top: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 58;
+      font-family: var(--font-heading, sans-serif);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #6EE7B7;
+      background: rgba(6,40,30,0.85);
+      border: 1px solid rgba(16,185,129,0.45);
+      border-radius: 999px;
+      padding: 5px 14px;
+      pointer-events: none;
+    }
+
+    /* Waiting for the first key. The veil has to let the keyboard
+       through, and the blur has to go, or the lit key cannot be seen. */
+    #guitar-hero-confirm-overlay.gh-ready {
+      background: rgba(10,5,20,0.45) !important;
+      backdrop-filter: none !important;
+      align-items: flex-start !important;
+      padding-top: 40px;
+    }
+    #guitar-hero-confirm-overlay.gh-ready .gh-card { padding: 22px 30px !important; }
+    .gh-ready-note {
+      font-family: var(--font-heading, sans-serif);
+      font-weight: 900;
+      font-size: 42px;
+      color: #FBBF24;
+      line-height: 1.1;
+      margin: 2px 0 6px;
+    }
+
     .fn-canvas {
       display: block;
       width: 100%;
@@ -6766,6 +6844,11 @@ body.theme--light #import-error-toast    { background: #FFFBF0; }
         </div>
       </div>
 
+      <!-- Pause. Sits in the clear strip beside the highway, so it
+           covers nothing that falls. -->
+      <button id="hero-pause-btn" type="button" aria-label="Pause"
+              onclick="LessonEngine.heroTogglePause()">&#9208;</button>
+
       <div class="screen-content">
 
         <!-- Left panel: Sheet music - VexFlow (Phase 7) -->
@@ -6782,6 +6865,7 @@ body.theme--light #import-error-toast    { background: #FFFBF0; }
             <div class="sheet-header-toggles">
               <button class="sheet-toggle-btn" id="sheet-bg-toggle" title="Toggle white background" onclick="LessonEngine._toggleSheetBg(this)">☀️ White</button>
               <button class="sheet-toggle-btn" id="piano-vis-toggle" title="Show/hide piano" onclick="LessonEngine._togglePiano(this)">🎹 Piano</button>
+              <button class="sheet-toggle-btn" id="sheet-plain-toggle" title="Read the score with no colours" onclick="LessonEngine._togglePlainSheet(this)">📄 Plain</button>
               <span class="sheet-mode-pill" id="sheet-mode-pill">Full View</span>
             </div>
           </div>
@@ -16146,7 +16230,12 @@ const AudioEngine = (() => {
     const bpm   = song.bpm[tempo] || song.bpm.normal;
     const notes = song.notes;
     let stopped  = false;
-    let timeouts = [];
+
+    // Each note is kept as an event at its offset from the start rather
+    // than armed and forgotten. Holding the list is what makes a pause
+    // possible: on resume only the events still ahead are armed again,
+    // shifted by however long the pause lasted.
+    const events = [];
 
     // Separate RH and LH notes, then schedule by position
     // We schedule all notes with accumulated time offsets
@@ -16162,37 +16251,25 @@ const AudioEngine = (() => {
     const beatMs = 60000 / bpm; // ms per quarter-note beat
 
     function scheduleHand(noteList, onNoteCallback) {
+      // Absolute-time songs carry the beat each note falls on; the older
+      // hand-written ones just follow one another.
+      let elapsed = 0;
+      noteList.forEach((noteObj, idx) => {
+        const dur = durationMs(noteObj.duration, bpm);
+        const at  = usesAbsTime ? noteObj.t * beatMs : elapsed;
+        events.push({ at: at, fire: () => {
+          if (stopped) return;
+          playNote(noteObj.note, dur * 0.92, 80);
+          if (onNoteCallback) onNoteCallback(idx, noteObj);
+        } });
+        elapsed += dur;
+      });
+      if (noteList.length === 0) return 0;
       if (usesAbsTime) {
-        // Absolute-time mode: each note has a `t` beat position from song start
-        noteList.forEach((noteObj, idx) => {
-          const dur = durationMs(noteObj.duration, bpm);
-          const tMs = noteObj.t * beatMs;
-          const tid = setTimeout(() => {
-            if (stopped) return;
-            playNote(noteObj.note, dur * 0.92, 80);
-            if (onNoteCallback) onNoteCallback(idx, noteObj);
-          }, tMs);
-          timeouts.push(tid);
-        });
-        if (noteList.length === 0) return 0;
         const last = noteList[noteList.length - 1];
         return last.t * beatMs + durationMs(last.duration, bpm);
-      } else {
-        // Sequential mode: accumulate elapsed time per note (legacy)
-        let elapsed = 0;
-        noteList.forEach((noteObj, idx) => {
-          const dur = durationMs(noteObj.duration, bpm);
-          const t   = elapsed;
-          const tid = setTimeout(() => {
-            if (stopped) return;
-            playNote(noteObj.note, dur * 0.92, 80);
-            if (onNoteCallback) onNoteCallback(idx, noteObj);
-          }, t);
-          timeouts.push(tid);
-          elapsed += dur;
-        });
-        return elapsed;
       }
+      return elapsed;
     }
 
     const rhDuration = scheduleHand(rhNotes, (idx, noteObj) => {
@@ -16206,18 +16283,57 @@ const AudioEngine = (() => {
       : lhNotes.reduce((acc, n) => acc + durationMs(n.duration, bpm), 0);
     const totalDur = Math.max(rhDuration, lhDuration);
 
-    const completeTid = setTimeout(() => {
+    events.push({ at: totalDur + 200, fire: () => {
       if (!stopped && onComplete) onComplete();
-    }, totalDur + 200);
-    timeouts.push(completeTid);
+    } });
+
+    let armed   = [];
+    let paused  = false;
+    let baseMs  = 0;   // how much of the song has already played
+    let armedAt = 0;   // Date.now() when the current run was armed
+
+    function _arm(fromMs) {
+      armed.forEach(clearTimeout);
+      armed   = [];
+      baseMs  = fromMs;
+      armedAt = Date.now();
+      events.forEach(e => {
+        if (e.at < fromMs) return;
+        armed.push(setTimeout(e.fire, e.at - fromMs));
+      });
+    }
+
+    // Where the song is right now, in ms. The metronome uses this to
+    // come back in on the beat instead of wherever the pause ended.
+    function position() {
+      return paused ? baseMs : baseMs + (Date.now() - armedAt);
+    }
+
+    function pause() {
+      if (paused || stopped) return;
+      const at = position();
+      armed.forEach(clearTimeout);
+      armed  = [];
+      baseMs = at;
+      paused = true;
+      AudioEngine.stop();   // silence whatever is still ringing
+    }
+
+    function resume() {
+      if (!paused || stopped) return;
+      paused = false;
+      _arm(baseMs);
+    }
 
     function stop() {
       stopped = true;
-      timeouts.forEach(clearTimeout);
+      armed.forEach(clearTimeout);
+      armed = [];
       AudioEngine.stop();
     }
 
-    return { stop };
+    _arm(0);
+    return { stop, pause, resume, position, isPaused: () => paused };
   }
 
   // -- playNoteInstant -----------------------------------------------
@@ -16788,7 +16904,7 @@ document.addEventListener('DOMContentLoaded', () => {
        GUITAR HERO CONFIRMATION OVERLAY
        ============================================================ -->
   <div id="guitar-hero-confirm-overlay" style="display:none;position:fixed;inset:0;background:rgba(10,5,20,0.88);backdrop-filter:blur(6px);z-index:8500;align-items:center;justify-content:center;">
-    <div style="background:var(--color-surface);border:2px solid rgba(124,58,237,0.5);border-radius:24px;padding:40px 48px;text-align:center;max-width:380px;box-shadow:0 0 60px rgba(124,58,237,0.35);">
+    <div class="gh-card" style="background:var(--color-surface);border:2px solid rgba(124,58,237,0.5);border-radius:24px;padding:40px 48px;text-align:center;max-width:380px;box-shadow:0 0 60px rgba(124,58,237,0.35);">
       <div style="font-size:56px;margin-bottom:12px;">🎸</div>
       <div id="gh-modal-title" style="font-family:var(--font-heading);font-weight:900;font-size:24px;color:var(--color-text);margin-bottom:8px;">Concert Time!</div>
       <div id="gh-modal-subtitle" style="font-size:15px;color:var(--color-text-muted);margin-bottom:28px;">Notes will fall from the top.<br>Hit them at exactly the right moment!</div>
@@ -17649,14 +17765,38 @@ document.addEventListener('DOMContentLoaded', () => {
       _onComplete  = onCompleteCb || null;
       // t=0 of song corresponds to _startedAt + FALL_DURATION
       _startedAt   = performance.now();
+      _pausedAt    = 0;
       _updateScoreUI();
       _animate();
     }
 
     function stop() {
-      _active = false;
+      _active   = false;
+      _pausedAt = 0;
       if (_raf) { cancelAnimationFrame(_raf); _raf = null; }
     }
+
+    // The animation reads its position from one clock, so a pause is
+    // just that clock standing still: push it forward by the length of
+    // the pause and every note picks up exactly where it was.
+    let _pausedAt = 0;
+
+    function pause() {
+      if (!_active || _pausedAt) return;
+      _pausedAt = performance.now();
+      _active   = false;
+      if (_raf) { cancelAnimationFrame(_raf); _raf = null; }
+    }
+
+    function resume() {
+      if (!_pausedAt) return;
+      _startedAt += performance.now() - _pausedAt;
+      _pausedAt   = 0;
+      _active     = true;
+      _animate();
+    }
+
+    function isPaused() { return !!_pausedAt; }
 
     function markSongEnded() { _songEnded = true; }
 
@@ -17958,7 +18098,8 @@ document.addEventListener('DOMContentLoaded', () => {
                stars: acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1 };
     }
 
-    return { init, start, stop, show, hide, markSongEnded, hideStarScreen,
+    return { init, start, stop, pause, resume, isPaused,
+             show, hide, markSongEnded, hideStarScreen,
              onNoteInput, buildSchedule, getResults };
   })();
   </script>
@@ -18572,6 +18713,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // -- Colors (light notation on dark background) ----------------
       const BASE_COLOR    = '#C8BFE0'; // soft lavender - default notation
+      // Plain mode draws no colour at all: not the gold that gives the
+      // next note away, and not the green and red of hit and miss. The
+      // score reads as it would on paper, and how it went is told at the
+      // end instead of during.
+      let _plain = false;
+      function setPlainMode(bool) {
+        _plain = !!bool;
+        if (!_s.svgEl) return;
+        if (_plain) {
+          _s.noteRefs.forEach(ref => _colorNote(ref, PLAIN_COLOR));
+        } else {
+          _s.corrects.clear();
+          if (_s.hlIndex >= 0) highlightNote(_s.hlIndex);
+          else _s.noteRefs.forEach(ref => _colorNote(ref, GREY_COLOR));
+        }
+      }
+      function plainMode() { return _plain; }
+
+      const PLAIN_COLOR   = '#C8BFE0'; // the score with nothing said about it
       const GOLD_COLOR    = '#F59E0B'; // highlighted / current note
       const GREY_COLOR    = '#3D3555'; // greyed-out surrounding notes
       const CORRECT_COLOR = '#10B981'; // green checkmark
@@ -19104,10 +19264,14 @@ document.addEventListener('DOMContentLoaded', () => {
         _s.hlIndex = list.length ? list[0] : -1;
         if (!_s.svgEl) return;
 
-        _s.noteRefs.forEach(ref => {
-          if (_s.corrects.has(ref.globalIdx)) return; // preserve correct color
-          _colorNote(ref, set.has(ref.globalIdx) ? GOLD_COLOR : GREY_COLOR);
-        });
+        // In plain mode the cursor still follows the music down the
+        // page - that is reading, not telling - but nothing is coloured.
+        if (!_plain) {
+          _s.noteRefs.forEach(ref => {
+            if (_s.corrects.has(ref.globalIdx)) return; // preserve correct color
+            _colorNote(ref, set.has(ref.globalIdx) ? GOLD_COLOR : GREY_COLOR);
+          });
+        }
 
         // Follow the cursor down the page. scrollIntoView is no good here
         // (SVG inside an overflow container), so the scroll is manual.
@@ -19177,7 +19341,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           _s.corrects.delete(ref.globalIdx);
-          _colorNote(ref, GREY_COLOR);
+          _colorNote(ref, _plain ? PLAIN_COLOR : GREY_COLOR);
         });
         if (_s.hlIndex >= 0) highlightNote(_s.hlIndex);
       }
@@ -19188,11 +19352,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       function markCorrect(index) {
         _s.corrects.add(index);
+        if (_plain) return;
         const ref = _s.noteRefs.find(r => r.globalIdx === index);
         if (ref) _colorNote(ref, CORRECT_COLOR);
       }
 
       function markIncorrect(index) {
+        if (_plain) return;
         const ref = _s.noteRefs.find(r => r.globalIdx === index);
         if (!ref) return;
         _colorNote(ref, WRONG_COLOR);
@@ -19260,6 +19426,8 @@ document.addEventListener('DOMContentLoaded', () => {
         getMeasureCount,
         setHandMode,
         isTwoHands,
+        setPlainMode,
+        plainMode,
       };
     })();
   </script>
@@ -20496,6 +20664,17 @@ document.addEventListener('DOMContentLoaded', () => {
       // -- Stop playback ----------------------------------------
       function _stopPlayback() {
         _stopMetronome();
+        // A run that is being torn down must not leave a held timer, a
+        // pause badge or a half-dimmed highway behind for the next one.
+        (_s.heroTimers || []).forEach(o => { if (o.tid) clearTimeout(o.tid); });
+        _s.heroTimers  = [];
+        _s.heroPaused  = false;
+        _s.heroWaitFor = null;
+        _s.heroGo      = null;
+        document.getElementById('gh-paused-tag')?.remove();
+        document.getElementById('screen-lesson')?.classList.remove('gh-paused');
+        const _pb = document.getElementById('hero-pause-btn');
+        if (_pb) { _pb.innerHTML = '&#9208;'; _pb.setAttribute('aria-label', 'Pause'); }
         // Cancel the LEAD_MS audio delay timer if it's pending
         if (_s._phase4AudioTimer) {
           clearTimeout(_s._phase4AudioTimer);
@@ -20680,7 +20859,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Phase 4 screen-mode tap handler - routed through FallingNotes
       function _handlePhase4NoteInput(playedNote) {
+        // Still waiting with the hand in place: this tap is the start.
+        if (_s.heroWaitFor) { _heroTryStart(playedNote); return; }
         if (_s.phase !== 4) return;
+        if (_s.heroPaused) return;           // taps do not score while paused
         // Play the sound so Addison hears it
         try { AudioEngine.playNoteInstant(_normalize(playedNote), 90); } catch(e) {}
         // FallingNotes handles hit detection, sparkles, streak, and score
@@ -20691,26 +20873,41 @@ document.addEventListener('DOMContentLoaded', () => {
       //  METRONOME
       // ==========================================================
 
-      function _startMetronome() {
+      // alignMs is where the song is. Restarting the click after a pause
+      // without it would leave the metronome offset from the music, which
+      // sounds like a fault rather than a pause.
+      function _startMetronome(alignMs) {
         _stopMetronome();
         if (!_s.metronomeEnabled) return;
         const bpm        = (_s.song?.bpm && _s.song.bpm[_s.tempo]) || 100;
         const intervalMs = Math.round(60000 / bpm);
-        _s.metronomeBeat = 0;
+        const pos        = Math.max(0, alignMs || 0);
+        const into       = pos % intervalMs;       // how far into this beat
+        _s.metronomeBeat = Math.round((pos - into) / intervalMs);
 
-        _s.metronomeTid = setInterval(() => {
+        const beat = () => {
           if (_s.phase !== 4) { _stopMetronome(); return; }
           const accent = (_s.metronomeBeat % 4 === 0);
           try { AudioEngine.tick(accent); } catch(e) {}
           _pulseMetronomeDot(accent);
           _s.metronomeBeat++;
-        }, intervalMs);
+        };
+
+        _s.metronomeLeadTid = setTimeout(() => {
+          _s.metronomeLeadTid = null;
+          beat();
+          _s.metronomeTid = setInterval(beat, intervalMs);
+        }, into === 0 ? 0 : intervalMs - into);
       }
 
       function _stopMetronome() {
         if (_s.metronomeTid) {
           clearInterval(_s.metronomeTid);
           _s.metronomeTid = null;
+        }
+        if (_s.metronomeLeadTid) {
+          clearTimeout(_s.metronomeLeadTid);
+          _s.metronomeLeadTid = null;
         }
       }
 
@@ -21040,17 +21237,28 @@ document.addEventListener('DOMContentLoaded', () => {
         MIDIManager.onNoteOn(({ fullNote }) => {
           if (_s.midiHandlerId !== handlerId || _s.phase !== 4) return;
           if (_s.inputMode !== 'piano') return;
+          if (_s.heroPaused) return;          // notes do not score while paused
           if (typeof FallingNotes !== 'undefined') FallingNotes.onNoteInput(fullNote);
         }, 'playalong');
 
+        // The lead-in timers belong to this run. A pause has to hold
+        // them too, or the music would start while the highway is frozen.
+        _s.heroTimers = [];
+        const _hold = (fn, ms) => {
+          const o = { fn: fn, left: ms, at: Date.now() + ms, tid: null, held: false };
+          o.tid = setTimeout(() => { o.tid = null; fn(); }, ms);
+          _s.heroTimers.push(o);
+          return o;
+        };
+
         // Start metronome after lead-in
-        setTimeout(() => {
-          if (_s.phase === 4 && _s.midiHandlerId === handlerId) _startMetronome();
+        _hold(() => {
+          if (_s.phase === 4 && _s.midiHandlerId === handlerId) _startMetronome(0);
         }, LEAD_MS);
 
         // Start audio after lead-in (so notes fall into sync with sound)
         _s.playHandle = null;
-        _s._phase4AudioTimer = setTimeout(() => {
+        _s._phase4AudioTimer = _hold(() => {
           if (_s.phase !== 4 || _s.midiHandlerId !== handlerId) return;
           _createBall();
           _s.playHandle = AudioEngine.playSong(_s.songId, _s.tempo, (idx) => {
@@ -21062,7 +21270,74 @@ document.addEventListener('DOMContentLoaded', () => {
             _removeBall();
             if (typeof FallingNotes !== 'undefined') FallingNotes.markSongEnded();
           });
-        }, LEAD_MS);
+        }, LEAD_MS).tid;
+      }
+
+      // ---------------------------------------------------------------
+      // Pause. Three clocks have to stop together - the falling notes,
+      // the audio and the metronome - and the lead-in timers have to be
+      // held as well. While they are stopped the score is uncovered: it
+      // was already drawn and already following the song, just hidden.
+      // ---------------------------------------------------------------
+      function heroPause() {
+        if (_s.heroPaused || _s.phase !== 4) return;
+        _s.heroPaused     = true;
+        _s.heroMetroWasOn = !!(_s.metronomeTid || _s.metronomeLeadTid);
+
+        if (typeof FallingNotes !== 'undefined') FallingNotes.pause();
+        _stopMetronome();
+        if (_s.playHandle && _s.playHandle.pause) _s.playHandle.pause();
+
+        (_s.heroTimers || []).forEach(o => {
+          if (!o.tid) return;
+          clearTimeout(o.tid);
+          o.tid  = null;
+          o.left = Math.max(0, o.at - Date.now());
+          o.held = true;
+        });
+
+        const sec = document.getElementById('screen-lesson');
+        if (sec) sec.classList.add('gh-paused');
+        const btn = document.getElementById('hero-pause-btn');
+        if (btn) { btn.innerHTML = '&#9654;'; btn.setAttribute('aria-label', 'Resume'); }
+        if (!document.getElementById('gh-paused-tag') && sec) {
+          const tag = document.createElement('div');
+          tag.id = 'gh-paused-tag';
+          tag.className = 'gh-paused-tag';
+          tag.textContent = _ht('hero_paused', 'Paused');
+          sec.appendChild(tag);
+        }
+      }
+
+      function heroResume() {
+        if (!_s.heroPaused) return;
+        _s.heroPaused = false;
+
+        document.getElementById('gh-paused-tag')?.remove();
+        const sec = document.getElementById('screen-lesson');
+        if (sec) sec.classList.remove('gh-paused');
+        const btn = document.getElementById('hero-pause-btn');
+        if (btn) { btn.innerHTML = '&#9208;'; btn.setAttribute('aria-label', 'Pause'); }
+
+        (_s.heroTimers || []).forEach(o => {
+          if (!o.held) return;
+          o.held = false;
+          o.at   = Date.now() + o.left;
+          o.tid  = setTimeout(() => { o.tid = null; o.fn(); }, o.left);
+        });
+
+        if (_s.playHandle && _s.playHandle.resume) _s.playHandle.resume();
+        // Come back in on the beat the song is actually on.
+        if (_s.heroMetroWasOn) {
+          const pos = (_s.playHandle && _s.playHandle.position) ? _s.playHandle.position() : 0;
+          _startMetronome(pos);
+        }
+        if (typeof FallingNotes !== 'undefined') FallingNotes.resume();
+      }
+
+      function heroTogglePause() {
+        if (_s.heroWaitFor) return;          // not started yet
+        _s.heroPaused ? heroResume() : heroPause();
       }
 
       function _updateAccuracyDisplay() {
@@ -21293,6 +21568,18 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.textContent = isOn ? '🌙 Dark' : '☀️ White';
       }
 
+      // Reading mode: the score with nothing said about it. No gold on
+      // the note that comes next, so it has to be read, and no green or
+      // red either - how it went is told at the end.
+      function _togglePlainSheet(btn) {
+        if (typeof SheetMusic === 'undefined') return;
+        const on = !SheetMusic.plainMode();
+        SheetMusic.setPlainMode(on);
+        btn.classList.toggle('toggle-on', on);
+        btn.textContent = on ? _ht('sheet_guided', '🎨 Guided')
+                             : _ht('sheet_plain',  '📄 Plain');
+      }
+
       // -- Piano visibility toggle -------------------------------
       function _togglePiano(btn) {
         const panel = document.getElementById('lesson-panel-keyboard');
@@ -21344,30 +21631,91 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // -- Guitar Hero Confirmation Modal ------------------------
+      // A 3-2-1 behind an 88% opaque veil told a child nothing: the
+      // keyboard was hidden at the one moment it mattered, and the first
+      // note arrived 1.6s later. So the countdown is replaced by a wait.
+      // The first key is lit and named, the veil lets it show, and
+      // nothing moves until that key is pressed - with the hand already
+      // on it.
       function _showGuitarHeroConfirm(onConfirm) {
         var overlay = document.getElementById('guitar-hero-confirm-overlay');
         if (!overlay) { onConfirm(); return; }
-        // Reset state
         var btn = document.getElementById('gh-confirm-btn');
-        var cd = document.getElementById('gh-countdown');
-        if (btn) { btn.style.display = ''; }
-        if (cd) { cd.textContent = ''; }
+        var cd  = document.getElementById('gh-countdown');
+        if (btn) btn.style.display = '';
+        if (cd)  cd.innerHTML = '';
+        overlay.classList.remove('gh-ready');
         overlay.style.display = 'flex';
+
         window._startGuitarHeroNow = function() {
           if (btn) btn.style.display = 'none';
-          var count = 3;
-          if (cd) cd.textContent = count;
-          var iv = setInterval(function() {
-            count--;
-            if (count > 0) { if (cd) cd.textContent = count; }
-            else {
-              clearInterval(iv);
-              overlay.style.display = 'none';
-              onConfirm();
-            }
-          }, 1000);
+          _heroWaitForFirstKey(overlay, cd, onConfirm);
         };
       }
+
+      function _heroWaitForFirstKey(overlay, cd, onConfirm) {
+        var notes = _rhNotes();
+        var first = notes && notes.length ? _normalize(notes[0].note) : null;
+        if (!first) { overlay.style.display = 'none'; onConfirm(); return; }
+
+        // Every note that starts with the piece, so a child whose hands
+        // both begin at once is not failed for using either.
+        var firstT  = (typeof notes[0].t === 'number') ? notes[0].t : null;
+        var accepts = {};
+        notes.forEach(function (n) {
+          var same = (firstT === null) ? (n === notes[0]) : (n.t === firstT);
+          if (same) accepts[_normalize(n.note)] = true;
+        });
+
+        _s.heroWaitFor = accepts;
+        _s.heroGo = function () {
+          _s.heroWaitFor = null;
+          _s.heroGo      = null;
+          overlay.classList.remove('gh-ready');
+          overlay.style.display = 'none';
+          if (cd) cd.innerHTML = '';
+          onConfirm();
+        };
+
+        overlay.classList.add('gh-ready');
+        var names = Object.keys(accepts).map(function (n) {
+          return (typeof NoteNames !== 'undefined' && NoteNames.label)
+            ? NoteNames.label(n, true) : n;
+        });
+        if (cd) {
+          cd.innerHTML =
+            '<div style="text-align:center;">' +
+              '<div class="gh-ready-note">' + names.join(' + ') + '</div>' +
+              '<div style="font-size:14px;color:var(--color-text-muted);">' +
+                _ht('hero_press_to_start', 'Put your finger on this key and press it to begin') +
+              '</div>' +
+              '<button class="lesson-btn" style="margin-top:14px;font-size:12px;padding:6px 14px;" ' +
+                'onclick="LessonEngine._heroGoNow()">' +
+                _ht('hero_start_anyway', 'Start anyway') + '</button>' +
+            '</div>';
+        }
+
+        // Light the key (or keys) on the keyboard behind the veil.
+        if (typeof PianoKeyboard !== 'undefined') {
+          try { PianoKeyboard.highlightNext(first); } catch (e) {}
+        }
+        // A MIDI piano has to be able to answer this too.
+        if (typeof MIDIManager !== 'undefined') {
+          MIDIManager.onNoteOn(function (p) {
+            if (_s.heroWaitFor) _heroTryStart(p && p.fullNote);
+          }, 'heroready');
+        }
+      }
+
+      function _heroTryStart(playedNote) {
+        if (!_s.heroWaitFor || !playedNote) return;
+        var n = _normalize(playedNote);
+        try { AudioEngine.playNoteInstant(n, 90); } catch (e) {}
+        if (!_s.heroWaitFor[n]) return;      // wrong key: just the sound
+        if (_s.heroGo) _s.heroGo();
+      }
+
+      function _heroGoNow() { if (_s.heroGo) _s.heroGo(); }
 
       // -- Play Again - show mode selection ----------------------
       function _showPlayAgainModal() {
@@ -21531,12 +21879,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         startLesson, loadSong, setTempo, startGuitarHeroMode, pickAnotherSong,
         isFreePlay, heroRestart, heroHop, heroExitToFreePlay, heroEndButtons,
+        heroPause, heroResume, heroTogglePause, _heroGoNow,
         _endPhase1, _advancePhase2, _triggerStuck, _callParent,
         _awardStars, _ensureControlBar,
         _toggleMetronome,
         _confirmExit, _doExit,
         _showPlayAgainModal,
-        _toggleSheetBg, _togglePiano,
+        _toggleSheetBg, _togglePiano, _togglePlainSheet,
         _replayListen: _playListen, _replayPlayAlong: _doPlayAlong,
         _replaySheetMode: _startPhase2,
         _state: () => _s
@@ -25173,6 +25522,11 @@ document.addEventListener('DOMContentLoaded', () => {
         mi_import:'Import',
         mi_one_hand:'right hand',
         mi_two_hands:'two hands',
+        hero_paused:'Paused',
+        hero_press_to_start:'Put your finger on this key and press it to begin',
+        hero_start_anyway:'Start anyway',
+        sheet_plain:'📄 Plain',
+        sheet_guided:'🎨 Guided',
         rs_repeat:'Repeat',
         rs_repeat_t:'Start this song again from the beginning',
         rs_prev:'Previous',
@@ -25325,6 +25679,11 @@ document.addEventListener('DOMContentLoaded', () => {
         mi_import:'Importar',
         mi_one_hand:'mano derecha',
         mi_two_hands:'dos manos',
+        hero_paused:'En pausa',
+        hero_press_to_start:'Pon el dedo en esta tecla y pulsa para empezar',
+        hero_start_anyway:'Empezar igualmente',
+        sheet_plain:'📄 Limpia',
+        sheet_guided:'🎨 Con guía',
         rs_repeat:'Repetir',
         rs_repeat_t:'Volver a empezar esta canción desde el principio',
         rs_prev:'Anterior',
