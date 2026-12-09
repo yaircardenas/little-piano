@@ -23,3 +23,19 @@ ignora las carpetas que empiezan por guion bajo.
 
 El progreso de cada alumno se guarda en el navegador del dispositivo,
 no en el servidor.
+
+## Repertorio y villancicos
+
+En el selector de canciones, **Quitar** oculta la canción en este navegador.
+**Quitadas** permite restaurarla; el progreso se conserva. También se puede
+abrir el selector desde **Administrar repertorio** en el mapa de lecciones.
+
+Los villancicos incluyen descarga MIDI individual y un paquete completo:
+[Villancicos-corregidos.zip](midi/Villancicos-corregidos.zip).
+[Revisión musical y fuentes](midi/REVISION.md).
+
+Para reconstruir los diez MIDI y sus entradas del catálogo: `python tools/build_carols.py`.
+Para comprobar los MIDI con el importador real y probar Quitar/Restaurar:
+`node tools/verify_carols.cjs`. No necesitan dependencias adicionales.
+Para contrastar las cuatro transcripciones de fuentes y los compases de los
+ocho arreglos nuevos: `python tools/verify_sources.py`.

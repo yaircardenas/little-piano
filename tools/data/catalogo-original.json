@@ -1,0 +1,3004 @@
+[
+  {
+    "id": 901,
+    "title": "Silent Night",
+    "composer": "Franz Gruber (1818)",
+    "world": 14,
+    "difficulty": 4,
+    "funFact": "It was first performed in an Austrian church in 1818 with nothing but a guitar, because the organ had broken down.",
+    "timeSig": "3/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 44,
+      "normal": 66,
+      "rabbit": 84,
+      "rocket": 100
+    },
+    "notes": [
+      {
+        "note": "D4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B3",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B3",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "A4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F#4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F#4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B3",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F#4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B3",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "A4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F#4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "A3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      }
+    ]
+  },
+  {
+    "id": 902,
+    "title": "Jingle Bells (Two Hands)",
+    "composer": "James Pierpont (1857)",
+    "world": 14,
+    "difficulty": 3,
+    "funFact": "It was written for Thanksgiving, not Christmas, and it was the first song ever sung in space.",
+    "timeSig": "4/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 50,
+      "normal": 72,
+      "rabbit": 90,
+      "rocket": 108
+    },
+    "notes": [
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "G4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  },
+  {
+    "id": 903,
+    "title": "Deck the Halls",
+    "composer": "Welsh Traditional (16th c.)",
+    "world": 14,
+    "difficulty": 3,
+    "funFact": "The tune is Welsh and was called 'Nos Galan', a New Year's Eve song far older than its English words.",
+    "timeSig": "4/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 50,
+      "normal": 72,
+      "rabbit": 90,
+      "rocket": 108
+    },
+    "notes": [
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "C4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "B3",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "C4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  },
+  {
+    "id": 904,
+    "title": "Joy to the World",
+    "composer": "Lowell Mason / Handel (1839)",
+    "world": 14,
+    "difficulty": 4,
+    "funFact": "It opens by walking the whole scale downhill: eight notes in a row going down, one of the easiest openings to recognise.",
+    "timeSig": "4/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 50,
+      "normal": 72,
+      "rabbit": 90,
+      "rocket": 108
+    },
+    "notes": [
+      {
+        "note": "C5",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "G4",
+        "duration": "dotted-quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "eighth",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "C5",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "D3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  },
+  {
+    "id": 905,
+    "title": "We Wish You a Merry Christmas",
+    "composer": "English Traditional",
+    "world": 14,
+    "difficulty": 3,
+    "funFact": "It comes from the singers who went door to door in the west of England, which is why it keeps asking for figgy pudding.",
+    "timeSig": "3/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 44,
+      "normal": 66,
+      "rabbit": 84,
+      "rocket": 100
+    },
+    "notes": [
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F#4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "F#4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F#4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "G4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "A3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      }
+    ]
+  },
+  {
+    "id": 906,
+    "title": "Good King Wenceslas (Two Hands)",
+    "composer": "Traditional (1853)",
+    "world": 14,
+    "difficulty": 4,
+    "funFact": "The tune is a 13th-century spring song; the Christmas words were put to it 600 years later.",
+    "timeSig": "4/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 50,
+      "normal": 72,
+      "rabbit": 90,
+      "rocket": 108
+    },
+    "notes": [
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "G4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "G3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  },
+  {
+    "id": 907,
+    "title": "O Christmas Tree",
+    "composer": "German Traditional",
+    "world": 14,
+    "difficulty": 3,
+    "funFact": "In German it is 'O Tannenbaum', and it was not about Christmas at all but about a faithful fir tree that keeps its leaves in winter.",
+    "timeSig": "3/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 44,
+      "normal": 66,
+      "rabbit": 84,
+      "rocket": 100
+    },
+    "notes": [
+      {
+        "note": "G3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "F3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 2
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "D3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  },
+  {
+    "id": 908,
+    "title": "O Come, O Come, Emmanuel",
+    "composer": "Latin Traditional (15th c.)",
+    "world": 14,
+    "difficulty": 5,
+    "funFact": "It is the oldest carol here and it is in a minor key, which is why it sounds solemn instead of cheerful.",
+    "timeSig": "4/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 50,
+      "normal": 72,
+      "rabbit": 90,
+      "rocket": 108
+    },
+    "notes": [
+      {
+        "note": "A3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A3",
+        "duration": "half",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A3",
+        "duration": "whole",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "E3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "A3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "D3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "E3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 4
+      },
+      {
+        "note": "A3",
+        "duration": "whole",
+        "hand": "left",
+        "finger": 1
+      }
+    ]
+  },
+  {
+    "id": 909,
+    "title": "The First Noel",
+    "composer": "English Traditional",
+    "world": 14,
+    "difficulty": 4,
+    "funFact": "'Noel' comes from the Latin 'natalis', meaning birth; the tune was sung in Cornwall centuries ago.",
+    "timeSig": "3/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 44,
+      "normal": 66,
+      "rabbit": 84,
+      "rocket": 100
+    },
+    "notes": [
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "G4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "E4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C5",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "B4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "A4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 3
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "A3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  },
+  {
+    "id": 910,
+    "title": "Away in a Manger",
+    "composer": "William Kirkpatrick (1895)",
+    "world": 14,
+    "difficulty": 3,
+    "funFact": "It is a lullaby, which is why it is in three-time and rocks gently: it was meant to send a baby to sleep.",
+    "timeSig": "3/4",
+    "rightHandOnly": false,
+    "isBonus": false,
+    "alwaysUnlocked": true,
+    "bpm": {
+      "turtle": 44,
+      "normal": 66,
+      "rabbit": 84,
+      "rocket": 100
+    },
+    "notes": [
+      {
+        "note": "G3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "half",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "A3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "G3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 1
+      },
+      {
+        "note": "A3",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 2
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "G4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "F4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "E4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "D4",
+        "duration": "quarter",
+        "hand": "right",
+        "finger": 5
+      },
+      {
+        "note": "C4",
+        "duration": "dotted-half",
+        "hand": "right",
+        "finger": 4
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "A3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      },
+      {
+        "note": "G3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 1
+      },
+      {
+        "note": "C3",
+        "duration": "dotted-half",
+        "hand": "left",
+        "finger": 5
+      }
+    ]
+  }
+]

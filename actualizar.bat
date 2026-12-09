@@ -12,6 +12,8 @@ if errorlevel 1 (
 )
 
 copy /Y "..\sw.js" "sw.js" >nul
+copy /Y "..\assets\repertoire.js" "assets\repertoire.js" >nul
+xcopy /Y /Q "..\midi\*" "midi\" >nul
 xcopy /Y /Q "..\assets\icon-*.png" "assets\" >nul
 
 echo Subiendo a GitHub...

@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v4';   // Piano Hero pause, wait-for-first-key, plain score
+const VERSION = 'v5';   // Corrected carols and reversible repertoire controls
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {
