@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v6';   // Free Play: Practice Again keeps the song, read-only score
+const VERSION = 'v7';   // Strip view: the score runs past a fixed playhead
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {

@@ -6156,6 +6156,79 @@ button:focus:not(:focus-visible),
   padding: 10px 8px 28px;
   scroll-behavior: smooth;
 }
+
+/* -- Vista de tira -------------------------------------------------
+   La partitura entera en un solo renglon que pasa por un cabezal fijo.
+   El contenedor deja de ser la hoja y pasa a ser la ventana: la hoja es
+   el SVG, que puede medir varios miles de pixeles de ancho. */
+.recital-session-body { position: relative; }
+.recital-sheet-wrap.rs-ribbon {
+  overflow-x: auto;
+  overflow-y: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 0 4px;
+  position: relative;
+  z-index: 2;
+}
+.recital-sheet-wrap.rs-ribbon svg {
+  width: auto;
+  max-width: none;
+  height: auto;
+  flex: none;
+}
+/* La banda por la que corre la musica: sin ella el pentagrama flota en
+   mitad de una pantalla vacia y no se sabe donde mirar. */
+.rs-ribbon-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: none;
+  border-top: 1px solid rgba(124,58,237,0.16);
+  border-bottom: 1px solid rgba(124,58,237,0.16);
+  background: linear-gradient(to bottom,
+              rgba(124,58,237,0.10), rgba(124,58,237,0.03) 45%,
+              rgba(0,0,0,0.18));
+  pointer-events: none;
+  z-index: 1;
+}
+.rs-ribbon-band--on { display: block; }
+/* Cabezal: la nota que toca cae siempre sobre esta linea. */
+.rs-playhead {
+  position: absolute;
+  top: 6%;
+  bottom: 6%;
+  width: 3px;
+  margin-left: -1px;
+  border-radius: 3px;
+  background: linear-gradient(to bottom,
+              rgba(255,165,0,0) 0%, rgba(255,165,0,0.7) 16%,
+              rgba(255,165,0,0.7) 84%, rgba(255,165,0,0) 100%);
+  box-shadow: 0 0 16px rgba(255,165,0,0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  z-index: 3;
+}
+.rs-playhead--on { opacity: 1; }
+/* Al correr la tira, la clave de verdad se va de la pantalla: esta copia
+   se queda pegada al borde izquierdo, sobre un degradado que disimula el
+   corte de las lineas del pentagrama. */
+.rs-clef-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  display: none;
+  align-items: center;
+  background: linear-gradient(to right,
+              #0A0514 0%, #0A0514 58%, rgba(10,5,20,0) 100%);
+  padding-right: 26px;
+  pointer-events: none;
+  z-index: 2;
+}
+.rs-clef-plate--on { display: flex; }
+.rs-clef-plate svg { display: block; }
 /* Session footer: Stop + Repeat + Previous/Next + hint. On a phone the
    buttons wrap and the hint drops out of the way instead of squashing
    them, so the controls stay thumb-sized. */
@@ -19045,7 +19118,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           _s.corrects.clear();
           if (_s.hlIndex >= 0) highlightNote(_s.hlIndex);
-          else _s.noteRefs.forEach(ref => _colorNote(ref, GREY_COLOR));
+          else _s.noteRefs.forEach(ref => _colorNote(ref, _s.ribbon ? BASE_COLOR : GREY_COLOR));
         }
       }
       function plainMode() { return _plain; }
@@ -19053,6 +19126,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const PLAIN_COLOR   = '#C8BFE0'; // the score with nothing said about it
       const GOLD_COLOR    = '#F59E0B'; // highlighted / current note
       const GREY_COLOR    = '#3D3555'; // greyed-out surrounding notes
+      // En la tira lo que ya sono se apaga, pero lo que viene se lee con
+      // normalidad: apagar tambien el futuro dejaba la musica sin horizonte.
+      const PAST_COLOR    = '#4A4163'; // compases ya tocados, en la tira
+      // La nota que toca cae siempre en este punto de la ventana.
+      const PLAYHEAD_PCT  = 0.28;
       const CORRECT_COLOR = '#10B981'; // green checkmark
       const WRONG_COLOR   = '#EF4444'; // red wrong indicator
       const STEM_RATIO    = 0.92;      // shorten stems slightly for aesthetics
@@ -19375,13 +19453,19 @@ document.addEventListener('DOMContentLoaded', () => {
         _s.twoHands = twoHands;
 
         // Layout parameters
+        // Tira: un solo renglon para toda la pieza. La pagina reparte los
+        // compases en filas que caben a lo ancho; la tira no reparte nada,
+        // la musica pasa por delante.
+        const ribbon        = !!options.ribbon;
+        _s.ribbon           = ribbon;
         const containerW    = container.clientWidth  || 580;
         // Fit as many bars per line as the width allows, so a phrase can be
         // read at a glance instead of scrolling one bar at a time.
-        const measPerRow    = options.measuresPerRow
+        const measPerRow    = ribbon ? Math.max(1, numMeasures)
+                              : (options.measuresPerRow
                               || (containerW >= 880 ? 4
                                :  containerW >= 620 ? 3
-                               :  containerW >= 400 ? 2 : 1);
+                               :  containerW >= 400 ? 2 : 1));
         const marginLeft    = twoHands ? 28 : 16;   // room for the brace
         const marginRight   = 16;
         const staffGap      = 92;    // treble baseline -> bass baseline
@@ -19392,16 +19476,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const clefWidth     = 90;    // extra width used by clef+time sig on first stave
         const clefWidthMid  = 30;    // extra on row-start clefs
 
+        // Ancho fijo por compas en la tira: la musica avanza siempre a la
+        // misma velocidad por la pantalla, pase lo que pase en el compas.
+        const RIBBON_BAR_W = twoHands ? 268 : 248;
+        // El primer compas carga clave y compas, asi que se le da ese hueco
+        // de mas en vez de apretarle las notas.
+        const firstExtra = ribbon ? clefWidth : 0;
+
         const usableW   = containerW - marginLeft - marginRight;
-        const staveW    = Math.floor(usableW / measPerRow);
-        const numRows   = Math.ceil(numMeasures / measPerRow);
+        const staveW    = ribbon ? RIBBON_BAR_W : Math.floor(usableW / measPerRow);
+        const numRows   = ribbon ? 1 : Math.ceil(numMeasures / measPerRow);
         const totalH    = numRows * rowH + 30; // extra bottom padding
+        const totalW    = ribbon
+                          ? marginLeft + firstExtra + numMeasures * staveW + marginRight
+                          : containerW;
+        // La tira se lee de lejos, en una tablet apoyada en el atril: la
+        // notacion se dibuja algo mas grande que en la vista de pagina.
+        const SCALE     = ribbon ? (options.scale || 1.18) : 1;
 
         // Create renderer
         const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
-        renderer.resize(containerW, totalH);
+        renderer.resize(Math.round(totalW * SCALE), Math.round(totalH * SCALE));
         const ctx = renderer.getContext();
+        if (SCALE !== 1 && ctx.scale) { try { ctx.scale(SCALE, SCALE); } catch(e) {} }
         ctx.setFont('Arial', 10, '');
+
+        // Medidas que necesita la chapa de clave fija del borde izquierdo
+        // para quedar a la misma altura que el pentagrama de la tira.
+        _s.ribbonGeom = { totalH, staveY: staveY_offset, staffGap, scale: SCALE,
+                          twoHands, clefs: parts.map(p => p.clef) };
 
         const svgEl = container.querySelector('svg');
         _s.svgEl = svgEl;
@@ -19499,10 +19602,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const isFirstEver = (measureIdx === 0);
             const isRowStart  = (mIdx === 0);
             const drawn       = [];
+            // El primer compas de la tira es mas ancho: lleva clave y compas.
+            const barW        = staveW + (isFirstEver ? firstExtra : 0);
 
             parts.forEach((part, pIdx) => {
               const bar   = part.measures[measureIdx] || [];
-              const stave = new VF.Stave(x, rowY + pIdx * staffGap, staveW);
+              const stave = new VF.Stave(x, rowY + pIdx * staffGap, barW);
               stave.setContext(ctx);
               if (isFirstEver)     stave.addClef(part.clef).addTimeSignature(timeSig);
               else if (isRowStart) stave.addClef(part.clef);
@@ -19526,7 +19631,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // -- Notes --
-            const fmtW = staveW - (isFirstEver ? clefWidth + 10 : isRowStart ? clefWidthMid + 8 : 10);
+            const fmtW = barW - (isFirstEver ? clefWidth + 10 : isRowStart ? clefWidthMid + 8 : 10);
             const voices = [];
             drawn.forEach(d => {
               const vf = buildVfNotes(d.bar, d.clef);
@@ -19560,12 +19665,33 @@ document.addEventListener('DOMContentLoaded', () => {
                   g.rest ? [] : g.notes.map(n => n._idx)), [])), [])
               .sort((a, b) => a - b);
 
-            x += staveW;
+            x += barW;
           }
         }
 
         // Recolor all notation for dark background
         _colorAll();
+
+        // La tira se ajusta a lo que de verdad se ha dibujado: se mide la
+        // caja de la musica y la ventana del SVG se recorta a ella, con un
+        // margen igual arriba y abajo. Asi la cinta queda centrada y la
+        // banda y el cabezal pueden pegarse a ella.
+        if (ribbon && svgEl && svgEl.getBBox) {
+          try {
+            const bb = svgEl.getBBox();
+            if (bb && bb.height > 10) {
+              const pad = 16;
+              const vbY = bb.y - pad;
+              const vbH = bb.height + pad * 2;
+              svgEl.setAttribute('viewBox', '0 ' + vbY + ' ' + totalW + ' ' + vbH);
+              const hPx = Math.round(vbH * SCALE);
+              svgEl.setAttribute('height', hPx);
+              svgEl.style.height = hPx + 'px';
+              _s.ribbonGeom.totalH = vbH;
+              _s.ribbonGeom.vbY    = vbY;
+            }
+          } catch (e) { /* sin getBBox la tira sigue valiendo, solo mas alta */ }
+        }
 
         // Apply options-provided highlight
         if (options.highlightIndex != null && options.highlightIndex >= 0) {
@@ -19585,7 +19711,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // In plain mode the cursor still follows the music down the
         // page - that is reading, not telling - but nothing is coloured.
-        if (!_plain) {
+        if (!_plain && _s.ribbon) {
+          // En la tira el pasado se apaga y el futuro se lee: apagarlo todo
+          // menos una nota, como en la pagina, dejaba la musica sin horizonte.
+          const curX = _xOfIdx(_s.hlIndex);
+          _s.noteRefs.forEach(ref => {
+            if (_s.corrects.has(ref.globalIdx)) return;
+            if (set.has(ref.globalIdx)) { _colorNote(ref, GOLD_COLOR); return; }
+            const x = _xOf(ref);
+            const past = (curX !== null && x !== null && x < curX - 1);
+            _colorNote(ref, past ? PAST_COLOR : BASE_COLOR);
+          });
+        } else if (!_plain) {
           _s.noteRefs.forEach(ref => {
             if (_s.corrects.has(ref.globalIdx)) return; // preserve correct color
             _colorNote(ref, set.has(ref.globalIdx) ? GOLD_COLOR : GREY_COLOR);
@@ -19596,8 +19733,116 @@ document.addEventListener('DOMContentLoaded', () => {
         // (SVG inside an overflow container), so the scroll is manual.
         const target = _s.noteRefs.find(r => r.globalIdx === _s.hlIndex);
         if (target && target.vfNote.attrs && target.vfNote.attrs.el) {
-          _scrollNoteIntoBand(target.vfNote.attrs.el);
+          if (_s.ribbon) _scrollNoteToHead(target.vfNote.attrs.el);
+          else           _scrollNoteIntoBand(target.vfNote.attrs.el);
         }
+      }
+
+      // Posicion horizontal de una nota dentro de la partitura dibujada.
+      // Sirve para saber que queda detras del cursor y que queda delante,
+      // que con dos manos no se puede deducir del orden de los indices.
+      function _xOf(ref) {
+        try {
+          if (ref.vfNote && ref.vfNote.getAbsoluteX) return ref.vfNote.getAbsoluteX();
+          const el = ref.vfNote && ref.vfNote.attrs && ref.vfNote.attrs.el;
+          return (el && el.getBBox) ? el.getBBox().x : null;
+        } catch (e) { return null; }
+      }
+      function _xOfIdx(idx) {
+        const r = _s.noteRefs.find(x => x.globalIdx === idx);
+        return r ? _xOf(r) : null;
+      }
+
+      // El contenedor que se mueve de lado. Igual que _scroller(), pero
+      // mirando el desbordamiento horizontal.
+      function _scrollerX() {
+        let el = document.getElementById(_s.containerId);
+        while (el && el !== document.body) {
+          const st = getComputedStyle(el);
+          const scrolls = /auto|scroll|overlay/.test(st.overflowX);
+          if (scrolls && el.scrollWidth > el.clientWidth + 2) return el;
+          el = el.parentElement;
+        }
+        return null;
+      }
+
+      // La tira no baja: corre. La nota que toca se coloca siempre en el
+      // cabezal, a algo menos de un tercio del borde izquierdo, de modo que
+      // por delante siempre queda musica que leer.
+      function _scrollNoteToHead(el) {
+        const box = _scrollerX();
+        if (!box || !el.getBoundingClientRect) return;
+        const noteRect = el.getBoundingClientRect();
+        const boxRect  = box.getBoundingClientRect();
+        const x    = noteRect.left - boxRect.left + box.scrollLeft;
+        let   next = x - box.clientWidth * PLAYHEAD_PCT;
+        next = Math.max(0, Math.min(next, box.scrollWidth - box.clientWidth));
+        if (Math.abs(next - box.scrollLeft) < 2) return;
+        if (typeof box.scrollTo === 'function') {
+          box.scrollTo({ left: next, behavior: 'smooth' });
+        } else {
+          box.scrollLeft = next;
+        }
+      }
+
+      function playheadPct() { return PLAYHEAD_PCT; }
+      function ribbonMode()  { return !!_s.ribbon; }
+
+      // Pixeles desde el borde izquierdo del lienzo hasta esa nota. Sin
+      // indice, la primera dibujada. Con esto la tira sabe cuanta
+      // carrerilla necesita para empezar con la nota ya en el cabezal.
+      function noteOffsetX(index) {
+        if (!_s.svgEl) return null;
+        const ref = (index === undefined || index === null)
+          ? _s.noteRefs[0]
+          : (_s.noteRefs.find(r => r.globalIdx === index) || _s.noteRefs[0]);
+        const el = ref && ref.vfNote && ref.vfNote.attrs && ref.vfNote.attrs.el;
+        if (!el || !el.getBoundingClientRect) return null;
+        return el.getBoundingClientRect().left - _s.svgEl.getBoundingClientRect().left;
+      }
+
+      // Una copia fija de la clave para el borde izquierdo de la tira: al
+      // correr la partitura, la clave de verdad se va de la pantalla y uno
+      // se queda sin saber en que registro esta leyendo.
+      function renderClefPlate(elId) {
+        const host = document.getElementById(elId);
+        if (!host) return;
+        host.innerHTML = '';
+        const VF = _vf();
+        const g  = _s.ribbonGeom;
+        if (!VF || !_s.ribbon || !g) return;
+        const W = 62;
+        try {
+          const r = new VF.Renderer(host, VF.Renderer.Backends.SVG);
+          r.resize(Math.round(W * g.scale), Math.round(g.totalH * g.scale));
+          const c = r.getContext();
+          if (g.scale !== 1 && c.scale) { try { c.scale(g.scale, g.scale); } catch(e) {} }
+          // Misma ventana vertical que la tira, para que la clave fija caiga
+          // exactamente sobre las lineas del pentagrama que corre.
+          const plateSvg = host.querySelector('svg');
+          if (plateSvg && g.vbY !== undefined) {
+            plateSvg.setAttribute('viewBox', '0 ' + g.vbY + ' ' + W + ' ' + g.totalH);
+          }
+          g.clefs.forEach((clef, i) => {
+            const st = new VF.Stave(-8, g.staveY + i * g.staffGap, W + 16);
+            st.setContext(c);
+            try {
+              st.setBegBarType(VF.Barline.type.NONE);
+              st.setEndBarType(VF.Barline.type.NONE);
+            } catch (e) { /* la version de VexFlow puede no tenerlo */ }
+            st.addClef(clef);
+            st.draw();
+          });
+          const svg = host.querySelector('svg');
+          if (svg) {
+            svg.querySelectorAll('path, rect, text').forEach(el => {
+              const fill = el.getAttribute('fill');
+              if (!fill || fill === 'black' || fill === '#000000') el.setAttribute('fill', BASE_COLOR);
+              const stroke = el.getAttribute('stroke');
+              if (stroke === 'black' || stroke === '#000000') el.setAttribute('stroke', BASE_COLOR);
+            });
+          }
+        } catch (e) { host.innerHTML = ''; }
       }
 
       // The element that actually scrolls is not always the container we
@@ -19747,6 +19992,10 @@ document.addEventListener('DOMContentLoaded', () => {
         isTwoHands,
         setPlainMode,
         plainMode,
+        playheadPct,
+        ribbonMode,
+        noteOffsetX,
+        renderClefPlate,
       };
     })();
   </script>
@@ -24451,6 +24700,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // Partitura solo lectura: la nota que sigue no se pinta de dorado, no
       // hay verde ni rojo y no suena de antemano. Se lee como en papel.
       let _plainSheet = false;
+      // Vista de tira: un solo renglon que corre por delante de un cabezal
+      // fijo, en vez de la hoja que baja renglon a renglon.
+      let _ribbon     = false;
       // La tirada que acaba de terminar. "Ensayar otra vez" llamaba a
       // startSession() sin argumento, y eso cae en la pieza del recital: se
       // acababa una cancion de Juego Libre y arrancaba Cornfield Chase.
@@ -24494,13 +24746,15 @@ document.addEventListener('DOMContentLoaded', () => {
           _recitalSongId = d.songId || null;
           _scoreHistory  = d.scores || [];
           _plainSheet    = !!d.plainSheet;
+          _ribbon        = !!d.ribbonView;
         } catch(e) {}
       }
       function _save() {
         try {
           const k = _key(); if (!k) return;
           localStorage.setItem(k, JSON.stringify({ songId: _recitalSongId, scores: _scoreHistory,
-                                                   plainSheet: _plainSheet }));
+                                                   plainSheet: _plainSheet,
+                                                   ribbonView: _ribbon }));
         } catch(e) {}
       }
 
@@ -24844,6 +25098,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // session is the recital piece and its score is kept.
       function startSession(songIdOverride) {
         _loadPlain();
+        _bindRibbonResize();
         const id   = songIdOverride || _recitalSongId;
         const song = id && typeof SONGS !== 'undefined'
           ? SONGS.find(s => s.id === id) : null;
@@ -24899,7 +25154,10 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
           <div class="recital-session-body">
-            <div class="recital-sheet-wrap" id="rs-sheet"></div>
+            <div class="rs-ribbon-band" id="rs-ribbon-band" aria-hidden="true"></div>
+            <div class="recital-sheet-wrap${_ribbon ? ' rs-ribbon' : ''}" id="rs-sheet"></div>
+            <div class="rs-clef-plate" id="rs-clef-plate" aria-hidden="true"></div>
+            <div class="rs-playhead" id="rs-playhead" aria-hidden="true"></div>
           </div>
           <div class="rs-controls" id="rs-controls"></div>
           <div class="rs-footer">
@@ -24918,12 +25176,11 @@ document.addEventListener('DOMContentLoaded', () => {
         // Render real notation. SheetMusic filters notes with the same
         // right-hand rule used above, so its indexes match ours 1:1.
         if (typeof SheetMusic !== 'undefined') {
-          SheetMusic.render('rs-sheet', song.id,
-            { showNoteNames: NoteNames.enabled(), showFingers: NoteNames.fingersOn(),
-              handMode: NoteNames.handMode() });
+          SheetMusic.render('rs-sheet', song.id, _sheetOpts());
           // El modo de esta pantalla manda: una leccion pudo dejar la
           // partitura limpia (o con guia) y aqui se vuelve a fijar.
           if (SheetMusic.setPlainMode) SheetMusic.setPlainMode(_plainSheet);
+          _paintRibbonChrome();
         }
 
         // render() defers to requestAnimationFrame, so retry the first
@@ -24934,6 +25191,12 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!_activeSession || _activeSession.noteIndex !== 0 || _hlTries > 8) {
             clearInterval(_hlTimer);
             return;
+          }
+          // La carrerilla cambia el ancho que se puede desplazar, asi que
+          // se mide antes de colocar el cursor, no despues.
+          if (_ribbon && typeof SheetMusic !== 'undefined' && SheetMusic.renderClefPlate) {
+            SheetMusic.renderClefPlate('rs-clef-plate');
+            _fitRibbonChrome();
           }
           _activateChip(0);
           _buildControls();      // bar count is known once the stave exists
@@ -25075,6 +25338,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="rs-ctl rs-ctl--sm ${_plainSheet ? 'rs-ctl--on' : ''}" id="rs-sheet-plain"
               title="${_rt('rs_sheet_plain_t','Just the score: no colours and no note played for you')}"
               onclick="RecitalManager.setSheetPlain(true)">${_rt('rs_sheet_plain','📄 Read only')}</button>
+          </div>
+          <div class="rs-ctl-group">
+            <span class="rs-ctl-label">${_rt('rs_view','View')}</span>
+            <button class="rs-ctl rs-ctl--sm ${_ribbon ? '' : 'rs-ctl--on'}" id="rs-view-page"
+              title="${_rt('rs_view_page_t','The score as a page: it goes down line by line')}"
+              onclick="RecitalManager.setSheetView('page')">${_rt('rs_view_page','📖 Page')}</button>
+            <button class="rs-ctl rs-ctl--sm ${_ribbon ? 'rs-ctl--on' : ''}" id="rs-view-ribbon"
+              title="${_rt('rs_view_ribbon_t','One single line that runs past a fixed mark')}"
+              onclick="RecitalManager.setSheetView('ribbon')">${_rt('rs_view_ribbon','➡️ Strip')}</button>
           </div>
           <div class="rs-ctl-group">
             <button class="rs-ctl ${_mode === 'wait' ? 'rs-ctl--on' : ''}" id="rs-mode-wait"
@@ -25240,6 +25512,163 @@ document.addEventListener('DOMContentLoaded', () => {
           : _rt('rs_hint','Play each highlighted note on your piano');
       }
 
+      // Las mismas opciones de dibujo en todos los sitios que redibujan:
+      // manos, nombres de nota, digitacion y vista.
+      function _sheetOpts() {
+        return {
+          showNoteNames: NoteNames.enabled(),
+          showFingers:   NoteNames.fingersOn(),
+          handMode:      NoteNames.handMode(),
+          ribbon:        _ribbon,
+        };
+      }
+
+      // El cabezal y la chapa de clave solo existen en la tira. El cabezal
+      // se coloca donde el renderizador deja la nota que toca, para que
+      // linea y nota sean la misma cosa y no dos cosas parecidas.
+      function _paintRibbonChrome() {
+        const head  = document.getElementById('rs-playhead');
+        const plate = document.getElementById('rs-clef-plate');
+        const band  = document.getElementById('rs-ribbon-band');
+        if (head) {
+          head.classList.toggle('rs-playhead--on', _ribbon);
+          const pct = (typeof SheetMusic !== 'undefined' && SheetMusic.playheadPct)
+            ? SheetMusic.playheadPct() : 0.28;
+          head.style.left = (pct * 100).toFixed(2) + '%';
+        }
+        if (plate) {
+          // Al empezar se ve la clave de la partitura; la copia fija solo
+          // entra cuando aquella ya se ha ido por la izquierda.
+          plate.classList.toggle('rs-clef-plate--on', _ribbon && _clefGone());
+          if (!_ribbon) plate.innerHTML = '';
+        }
+        if (band) band.classList.toggle('rs-ribbon-band--on', _ribbon);
+      }
+
+      // La clave escrita en el primer compas: se ha ido ya de la pantalla?
+      function _clefGone() {
+        const sheet = document.getElementById('rs-sheet');
+        if (!sheet) return false;
+        const lead = parseFloat(sheet.style.paddingLeft) || 0;
+        return sheet.scrollLeft > lead + 30;
+      }
+
+      // El cabezal y la banda se recortan a la altura real del pentagrama.
+      // A pantalla completa, una linea de arriba abajo no senala una nota:
+      // parte la pantalla en dos.
+      function _fitRibbonChrome() {
+        const body  = document.querySelector('.recital-session-body');
+        const sheet = document.getElementById('rs-sheet');
+        const head  = document.getElementById('rs-playhead');
+        const band  = document.getElementById('rs-ribbon-band');
+        const svg   = sheet && sheet.querySelector('svg');
+        if (!body || !svg) return;
+        // En la pagina no hay nada que ajustar, y la carrerilla de la tira
+        // le robaria el ancho con el que se acaba de dibujar.
+        if (!_ribbon) {
+          if (sheet) { sheet.style.paddingLeft = ''; sheet.style.paddingRight = ''; }
+          return;
+        }
+        const b = body.getBoundingClientRect();
+        const r = svg.getBoundingClientRect();
+        const top = Math.max(0, r.top - b.top - 16);
+        const h   = Math.min(b.height - top, r.height + 32);
+        if (head) {
+          head.style.top    = top + 'px';
+          head.style.bottom = 'auto';
+          head.style.height = h + 'px';
+        }
+        if (band) {
+          band.style.top    = top + 'px';
+          band.style.height = h + 'px';
+        }
+
+        // Carrerilla: hueco a la izquierda para que la primera nota nazca
+        // ya en el cabezal, y hueco a la derecha para que la ultima llegue
+        // a el en vez de quedarse parada en el borde.
+        const pct   = (typeof SheetMusic !== 'undefined' && SheetMusic.playheadPct)
+          ? SheetMusic.playheadPct() : 0.28;
+        const firstX = (typeof SheetMusic !== 'undefined' && SheetMusic.noteOffsetX)
+          ? SheetMusic.noteOffsetX() : null;
+        const lead = Math.max(0, sheet.clientWidth * pct - (firstX == null ? 0 : firstX));
+        sheet.style.paddingLeft  = Math.round(lead) + 'px';
+        sheet.style.paddingRight = Math.round(sheet.clientWidth * (1 - pct)) + 'px';
+
+        // La chapa de clave entra y sale con el desplazamiento, asi que se
+        // vigila aqui. Un solo oyente por sesion.
+        if (!sheet.dataset.ribbonScroll) {
+          sheet.dataset.ribbonScroll = '1';
+          sheet.addEventListener('scroll', () => {
+            const p = document.getElementById('rs-clef-plate');
+            if (p) p.classList.toggle('rs-clef-plate--on', _ribbon && _clefGone());
+          }, { passive: true });
+        }
+      }
+
+      // Girar la tablet cambia el ancho de la ventana. La tira no se vuelve
+      // a dibujar (sus compases miden lo mismo pase lo que pase), pero la
+      // carrerilla y el cabezal si hay que rehacerlos.
+      let _resizeBound = false;
+      function _bindRibbonResize() {
+        if (_resizeBound) return;
+        _resizeBound = true;
+        let t = null;
+        window.addEventListener('resize', () => {
+          if (!_activeSession || !_ribbon) return;
+          clearTimeout(t);
+          t = setTimeout(() => {
+            if (!_activeSession || !_ribbon) return;
+            _fitRibbonChrome();
+            _activateChip(_activeSession.noteIndex);
+          }, 250);
+        });
+      }
+
+      // El dibujo se aplaza un cuadro, asi que lo que va despues espera a
+      // que el pentagrama exista de verdad.
+      function _afterSheetReady(fn) {
+        let tries = 0;
+        const t = setInterval(() => {
+          tries++;
+          const svg = document.querySelector('#rs-sheet svg');
+          if (svg) { clearInterval(t); fn(); }
+          else if (tries > 15) { clearInterval(t); }
+        }, 120);
+      }
+
+      // Pagina (la hoja que baja renglon a renglon) o tira (un solo renglon
+      // que corre por delante del cabezal). Cambia en caliente: se redibuja
+      // la partitura y el cursor vuelve donde estaba.
+      function setSheetView(mode) {
+        const on = (mode === 'ribbon');
+        _ribbon = on;
+        _savePlain();
+        const p = document.getElementById('rs-view-page');
+        const r = document.getElementById('rs-view-ribbon');
+        if (p) p.classList.toggle('rs-ctl--on', !_ribbon);
+        if (r) r.classList.toggle('rs-ctl--on',  _ribbon);
+
+        const sheetEl = document.getElementById('rs-sheet');
+        if (sheetEl) {
+          sheetEl.classList.toggle('rs-ribbon', _ribbon);
+          sheetEl.scrollLeft = 0;
+          sheetEl.scrollTop  = 0;
+          if (!_ribbon) { sheetEl.style.paddingLeft = ''; sheetEl.style.paddingRight = ''; }
+        }
+        _paintRibbonChrome();
+
+        const song = _sessionSong();
+        if (!_activeSession || !song || typeof SheetMusic === 'undefined') return;
+        SheetMusic.render('rs-sheet', song.id, _sheetOpts());
+        if (SheetMusic.setPlainMode) SheetMusic.setPlainMode(_plainSheet);
+        _afterSheetReady(() => {
+          if (!_activeSession) return;
+          if (_ribbon && SheetMusic.renderClefPlate) SheetMusic.renderClefPlate('rs-clef-plate');
+          _fitRibbonChrome();
+          _activateChip(_activeSession.noteIndex);
+        });
+      }
+
       // Partitura dinamica si / no. Se guarda, asi que la eleccion sigue
       // puesta la proxima vez que se abra una cancion.
       function setSheetPlain(on) {
@@ -25264,6 +25693,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const k = _key(); if (!k) return;
           const d = JSON.parse(localStorage.getItem(k) || '{}');
           _plainSheet = !!d.plainSheet;
+          _ribbon     = !!d.ribbonView;
         } catch (e) {}
       }
 
@@ -25275,6 +25705,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const k = _key(); if (!k) return;
           const d = JSON.parse(localStorage.getItem(k) || '{}');
           d.plainSheet = _plainSheet;
+          d.ribbonView = _ribbon;
           localStorage.setItem(k, JSON.stringify(d));
         } catch (e) {}
       }
@@ -25528,7 +25959,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       return { render, showPicker, selectSong, _pick, playSongNow, startSession, endSession,
-               playAgain, setSheetPlain,
+               playAgain, setSheetPlain, setSheetView,
                setMode, setSpeed, toggleLoop, setLoop,
                restart, nextSong, prevSong, hopSong, setHand,
                _jumpPicker, _filterPicker, _clearPickerSearch, _changeRepertoire, _toggleRemoved };
@@ -25975,6 +26406,11 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_sheet_plain:'📄 Read only',
         rs_sheet_plain_t:'Just the score: no colours and no note played for you',
         rs_hint_plain:'Read the score and play it - nothing lights up',
+        rs_view:'View',
+        rs_view_page:'📖 Page',
+        rs_view_page_t:'The score as a page: it goes down line by line',
+        rs_view_ribbon:'➡️ Strip',
+        rs_view_ribbon_t:'One single line that runs past a fixed mark',
         rs_repeat:'Repeat',
         rs_repeat_t:'Start this song again from the beginning',
         rs_prev:'Previous',
@@ -26138,6 +26574,11 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_sheet_plain:'📄 Solo lectura',
         rs_sheet_plain_t:'Solo la partitura: sin colores y sin que te suene la nota',
         rs_hint_plain:'Lee la partitura y tócala: no se ilumina nada',
+        rs_view:'Vista',
+        rs_view_page:'📖 Página',
+        rs_view_page_t:'La partitura como una hoja: baja renglón a renglón',
+        rs_view_ribbon:'➡️ Tira',
+        rs_view_ribbon_t:'Una sola línea que pasa por delante de una marca fija',
         rs_repeat:'Repetir',
         rs_repeat_t:'Volver a empezar esta canción desde el principio',
         rs_prev:'Anterior',
