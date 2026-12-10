@@ -17537,7 +17537,10 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     function _escHtml(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      // Un perfil guardado sin avatar (o sin nombre) rompia el bucle que
+      // dibuja las tarjetas y la pantalla de entrada se quedaba a medias.
+      return String(s === undefined || s === null ? '' : s)
+              .replace(/&/g,'&amp;').replace(/</g,'&lt;')
               .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
@@ -24445,6 +24448,13 @@ document.addEventListener('DOMContentLoaded', () => {
       let _noteTimer = null;
       let _metroTimer= null;
       let _judged    = false;    // was the current note already answered?
+      // Partitura solo lectura: la nota que sigue no se pinta de dorado, no
+      // hay verde ni rojo y no suena de antemano. Se lee como en papel.
+      let _plainSheet = false;
+      // La tirada que acaba de terminar. "Ensayar otra vez" llamaba a
+      // startSession() sin argumento, y eso cae en la pieza del recital: se
+      // acababa una cancion de Juego Libre y arrancaba Cornfield Chase.
+      let _lastRun = null;
 
       // Beats per written duration - mirrors the notation renderer
       const BEATS = {
@@ -24483,12 +24493,14 @@ document.addEventListener('DOMContentLoaded', () => {
           const d = JSON.parse(localStorage.getItem(k) || '{}');
           _recitalSongId = d.songId || null;
           _scoreHistory  = d.scores || [];
+          _plainSheet    = !!d.plainSheet;
         } catch(e) {}
       }
       function _save() {
         try {
           const k = _key(); if (!k) return;
-          localStorage.setItem(k, JSON.stringify({ songId: _recitalSongId, scores: _scoreHistory }));
+          localStorage.setItem(k, JSON.stringify({ songId: _recitalSongId, scores: _scoreHistory,
+                                                   plainSheet: _plainSheet }));
         } catch(e) {}
       }
 
@@ -24814,7 +24826,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Play is for trying things out, the recital is what you prepare.
       function playSongNow(songId, label) {
         document.getElementById('recital-picker-overlay')?.remove();
-        _sessionLabel = label || 'Free Play';
+        _sessionLabel = label || _rt('nav_freeplay', 'Free Play');
         startSession(songId);
       }
 
@@ -24831,6 +24843,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // songIdOverride: a one-off song (Free Play). Without it the
       // session is the recital piece and its score is kept.
       function startSession(songIdOverride) {
+        _loadPlain();
         const id   = songIdOverride || _recitalSongId;
         const song = id && typeof SONGS !== 'undefined'
           ? SONGS.find(s => s.id === id) : null;
@@ -24898,9 +24911,7 @@ document.addEventListener('DOMContentLoaded', () => {
               title="${_rt('rs_prev_t','Previous song')}">⏮ <span class="rs-lbl">${_rt('rs_prev','Previous')}</span></button>
             <button class="rs-ctl rs-ctl--big rs-ctl--skip" onclick="RecitalManager.nextSong()"
               title="${_rt('rs_next_t','Next song')}">⏭ <span class="rs-lbl">${_rt('rs_next','Next')}</span></button>`}
-            <div class="rs-footer-hint">
-              ${_rt('rs_hint','Play each highlighted note on your piano')}
-            </div>
+            <div class="rs-footer-hint" id="rs-hint">${_hintText()}</div>
           </div>`;
         document.body.appendChild(overlay);
 
@@ -24910,6 +24921,9 @@ document.addEventListener('DOMContentLoaded', () => {
           SheetMusic.render('rs-sheet', song.id,
             { showNoteNames: NoteNames.enabled(), showFingers: NoteNames.fingersOn(),
               handMode: NoteNames.handMode() });
+          // El modo de esta pantalla manda: una leccion pudo dejar la
+          // partitura limpia (o con guia) y aqui se vuelve a fijar.
+          if (SheetMusic.setPlainMode) SheetMusic.setPlainMode(_plainSheet);
         }
 
         // render() defers to requestAnimationFrame, so retry the first
@@ -25052,6 +25066,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="rs-ctl rs-ctl--sm ${hand === 'both' ? 'rs-ctl--on' : ''}"
               onclick="RecitalManager.setHand('both')">${_rt('set_hand_both','Both')}</button>`
             : `<span class="rs-ctl-label rs-ctl-note">${_rt('rs_righthand_only','right hand only')}</span>`}
+          </div>
+          <div class="rs-ctl-group">
+            <span class="rs-ctl-label">${_rt('rs_sheet','Score')}</span>
+            <button class="rs-ctl rs-ctl--sm ${_plainSheet ? '' : 'rs-ctl--on'}" id="rs-sheet-dyn"
+              title="${_rt('rs_sheet_dyn_t','The next note lights up and hits turn green')}"
+              onclick="RecitalManager.setSheetPlain(false)">${_rt('rs_sheet_dyn','🎨 Dynamic')}</button>
+            <button class="rs-ctl rs-ctl--sm ${_plainSheet ? 'rs-ctl--on' : ''}" id="rs-sheet-plain"
+              title="${_rt('rs_sheet_plain_t','Just the score: no colours and no note played for you')}"
+              onclick="RecitalManager.setSheetPlain(true)">${_rt('rs_sheet_plain','📄 Read only')}</button>
           </div>
           <div class="rs-ctl-group">
             <button class="rs-ctl ${_mode === 'wait' ? 'rs-ctl--on' : ''}" id="rs-mode-wait"
@@ -25211,6 +25234,60 @@ document.addEventListener('DOMContentLoaded', () => {
         else _clearTimers();
       }
 
+      function _hintText() {
+        return _plainSheet
+          ? _rt('rs_hint_plain','Read the score and play it - nothing lights up')
+          : _rt('rs_hint','Play each highlighted note on your piano');
+      }
+
+      // Partitura dinamica si / no. Se guarda, asi que la eleccion sigue
+      // puesta la proxima vez que se abra una cancion.
+      function setSheetPlain(on) {
+        _plainSheet = !!on;
+        if (typeof SheetMusic !== 'undefined' && SheetMusic.setPlainMode) {
+          SheetMusic.setPlainMode(_plainSheet);
+        }
+        const d = document.getElementById('rs-sheet-dyn');
+        const p = document.getElementById('rs-sheet-plain');
+        if (d) d.classList.toggle('rs-ctl--on', !_plainSheet);
+        if (p) p.classList.toggle('rs-ctl--on',  _plainSheet);
+        const h = document.getElementById('rs-hint');
+        if (h) h.textContent = _hintText();
+        _savePlain();
+      }
+
+      // Lee SOLO la preferencia de partitura. Juego Libre puede abrir una
+      // cancion sin pasar por la pantalla de Ensayo, que es la unica que
+      // llama a _load(), y la eleccion debe sobrevivir al recargar.
+      function _loadPlain() {
+        try {
+          const k = _key(); if (!k) return;
+          const d = JSON.parse(localStorage.getItem(k) || '{}');
+          _plainSheet = !!d.plainSheet;
+        } catch (e) {}
+      }
+
+      // Guarda SOLO esta preferencia. _save() escribiria tambien la pieza
+      // del recital y su historial, y Juego Libre llega aqui sin haber
+      // llamado a _load(): los habria borrado.
+      function _savePlain() {
+        try {
+          const k = _key(); if (!k) return;
+          const d = JSON.parse(localStorage.getItem(k) || '{}');
+          d.plainSheet = _plainSheet;
+          localStorage.setItem(k, JSON.stringify(d));
+        } catch (e) {}
+      }
+
+      // Vuelve a tocar la cancion que acaba de terminar, no la del recital.
+      function playAgain() {
+        document.getElementById('recital-session-overlay')?.remove();
+        const run = _lastRun;
+        if (!run || run.isRecital) { _sessionLabel = null; startSession(); return; }
+        _sessionLabel = run.label || _rt('nav_freeplay', 'Free Play');
+        startSession(run.id);
+      }
+
       function setSpeed(v) {
         _speed = v;
         const host = document.getElementById('rs-controls');
@@ -25323,6 +25400,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       function _playCurrentNote() {
         if (!_activeSession) return;
+        // En solo lectura nadie sopla la respuesta: la nota no suena antes.
+        if (_plainSheet) return;
         const n = _activeSession.notes[_activeSession.noteIndex];
         if (!n) return;
         try { AudioEngine.playNoteInstant(_normalize(n.note), 60); } catch(e) {}
@@ -25382,12 +25461,20 @@ document.addEventListener('DOMContentLoaded', () => {
         // Deactivate MIDI / screen input via flag
         _sessionActive = false;
         _clearTimers();
+        // "Solo lectura" es de esta pantalla: al terminar se devuelve el
+        // modo global a normal para no dejar una leccion sin sus colores.
+        // startSession() lo vuelve a poner en la siguiente cancion.
+        if (_plainSheet && typeof SheetMusic !== 'undefined' && SheetMusic.setPlainMode) {
+          SheetMusic.setPlainMode(false);
+        }
         if (typeof PianoKeyboard !== 'undefined') {
           PianoKeyboard.setClickEnabled(false);
         }
 
         const { hits, misses, bestStreak, noteIndex, notes } = _activeSession;
         const _wasRecital = _activeSession.isRecital !== false;
+        _lastRun = { id: _activeSession.songId, isRecital: _wasRecital,
+                     label: _wasRecital ? null : _sessionLabel };
         const total = hits + misses;
         const acc   = total > 0 ? hits / total : 0;
         const pct   = Math.round(acc * 100);
@@ -25430,7 +25517,7 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
           <div class="recital-result-btns">
-            <button class="lesson-btn lesson-btn--primary" onclick="document.getElementById('recital-session-overlay')?.remove(); RecitalManager.startSession();">${T('res_again','🔄 Practice Again')}</button>
+            <button class="lesson-btn lesson-btn--primary" onclick="RecitalManager.playAgain()">${T('res_again','🔄 Practice Again')}</button>
             <button class="lesson-btn" onclick="document.getElementById('recital-session-overlay')?.remove(); RecitalManager.render();">${T('res_done','Done')}</button>
           </div>`;
         // The overlay is position:fixed, which already gives the result
@@ -25441,6 +25528,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       return { render, showPicker, selectSong, _pick, playSongNow, startSession, endSession,
+               playAgain, setSheetPlain,
                setMode, setSpeed, toggleLoop, setLoop,
                restart, nextSong, prevSong, hopSong, setHand,
                _jumpPicker, _filterPicker, _clearPickerSearch, _changeRepertoire, _toggleRemoved };
@@ -25881,6 +25969,12 @@ document.addEventListener('DOMContentLoaded', () => {
         hero_start_anyway:'Start anyway',
         sheet_plain:'📄 Plain',
         sheet_guided:'🎨 Guided',
+        rs_sheet:'Score',
+        rs_sheet_dyn:'🎨 Dynamic',
+        rs_sheet_dyn_t:'The next note lights up and hits turn green',
+        rs_sheet_plain:'📄 Read only',
+        rs_sheet_plain_t:'Just the score: no colours and no note played for you',
+        rs_hint_plain:'Read the score and play it - nothing lights up',
         rs_repeat:'Repeat',
         rs_repeat_t:'Start this song again from the beginning',
         rs_prev:'Previous',
@@ -26038,6 +26132,12 @@ document.addEventListener('DOMContentLoaded', () => {
         hero_start_anyway:'Empezar igualmente',
         sheet_plain:'📄 Limpia',
         sheet_guided:'🎨 Con guía',
+        rs_sheet:'Partitura',
+        rs_sheet_dyn:'🎨 Dinámica',
+        rs_sheet_dyn_t:'La nota que sigue se ilumina y los aciertos se ponen verdes',
+        rs_sheet_plain:'📄 Solo lectura',
+        rs_sheet_plain_t:'Solo la partitura: sin colores y sin que te suene la nota',
+        rs_hint_plain:'Lee la partitura y tócala: no se ilumina nada',
         rs_repeat:'Repetir',
         rs_repeat_t:'Volver a empezar esta canción desde el principio',
         rs_prev:'Anterior',
