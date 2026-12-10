@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v7';   // Strip view: the score runs past a fixed playhead
+const VERSION = 'v8';   // Corcheas unidas, pausa y modo papel
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {

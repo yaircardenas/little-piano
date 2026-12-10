@@ -6193,6 +6193,50 @@ button:focus:not(:focus-visible),
   z-index: 1;
 }
 .rs-ribbon-band--on { display: block; }
+/* Velo de pausa: tapa la partitura sin borrarla, para que se vea que el
+   juego esta detenido y no que se ha colgado. */
+.rs-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10,5,20,0.72);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+.rs-veil--on { display: flex; }
+
+/* Papel: la partitura sobre hoja clara, como la de verdad. El fondo va en
+   una variable porque la placa de clave y la banda se tinen con el. */
+.recital-session-overlay { --rs-paper: #0A0514; --rs-paper-0: rgba(10,5,20,0); }
+.recital-session-overlay.rs-paper { --rs-paper: #FAF8F2; --rs-paper-0: rgba(250,248,242,0); }
+.recital-session-overlay.rs-paper .recital-sheet-wrap {
+  background: var(--rs-paper);
+  border-radius: 10px;
+}
+.recital-session-overlay.rs-paper .rs-ribbon-band {
+  background: var(--rs-paper);
+  border-top-color: rgba(36,31,56,0.18);
+  border-bottom-color: rgba(36,31,56,0.18);
+}
+.recital-session-overlay.rs-paper .rs-playhead {
+  background: linear-gradient(180deg, rgba(194,65,12,0) 0%, rgba(194,65,12,0.95) 14%,
+                              rgba(194,65,12,0.95) 86%, rgba(194,65,12,0) 100%);
+  box-shadow: 0 0 10px rgba(194,65,12,0.35);
+}
+.rs-veil-card {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 900;
+  color: #FFA500;
+  letter-spacing: 1px;
+  padding: 14px 26px;
+  border: 2px solid rgba(255,165,0,0.45);
+  border-radius: var(--radius-full);
+  background: rgba(20,10,5,0.75);
+}
 /* Cabezal: la nota que toca cae siempre sobre esta linea. */
 .rs-playhead {
   position: absolute;
@@ -6215,6 +6259,7 @@ button:focus:not(:focus-visible),
    se queda pegada al borde izquierdo, sobre un degradado que disimula el
    corte de las lineas del pentagrama. */
 .rs-clef-plate {
+  /* el degradado se tine con el fondo que toque: noche o papel */
   position: absolute;
   left: 0;
   top: 0;
@@ -6222,7 +6267,8 @@ button:focus:not(:focus-visible),
   display: none;
   align-items: center;
   background: linear-gradient(to right,
-              #0A0514 0%, #0A0514 58%, rgba(10,5,20,0) 100%);
+              var(--rs-paper, #0A0514) 0%, var(--rs-paper, #0A0514) 58%,
+              var(--rs-paper-0, rgba(10,5,20,0)) 100%);
   padding-right: 26px;
   pointer-events: none;
   z-index: 2;
@@ -19104,7 +19150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const SheetMusic = (() => {
 
       // -- Colors (light notation on dark background) ----------------
-      const BASE_COLOR    = '#C8BFE0'; // soft lavender - default notation
+      let   BASE_COLOR    = '#C8BFE0'; // soft lavender - default notation
       // Plain mode draws no colour at all: not the gold that gives the
       // next note away, and not the green and red of hit and miss. The
       // score reads as it would on paper, and how it went is told at the
@@ -19123,16 +19169,50 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       function plainMode() { return _plain; }
 
-      const PLAIN_COLOR   = '#C8BFE0'; // the score with nothing said about it
-      const GOLD_COLOR    = '#F59E0B'; // highlighted / current note
-      const GREY_COLOR    = '#3D3555'; // greyed-out surrounding notes
+      let   PLAIN_COLOR   = '#C8BFE0'; // the score with nothing said about it
+      let   GOLD_COLOR    = '#F59E0B'; // highlighted / current note
+      let   GREY_COLOR    = '#3D3555'; // greyed-out surrounding notes
       // En la tira lo que ya sono se apaga, pero lo que viene se lee con
       // normalidad: apagar tambien el futuro dejaba la musica sin horizonte.
-      const PAST_COLOR    = '#4A4163'; // compases ya tocados, en la tira
+      let   PAST_COLOR    = '#4A4163'; // compases ya tocados, en la tira
       // La nota que toca cae siempre en este punto de la ventana.
       const PLAYHEAD_PCT  = 0.28;
-      const CORRECT_COLOR = '#10B981'; // green checkmark
-      const WRONG_COLOR   = '#EF4444'; // red wrong indicator
+      let   CORRECT_COLOR = '#10B981'; // green checkmark
+      let   WRONG_COLOR   = '#EF4444'; // red wrong indicator
+
+      // Dos juegos de tinta: la pantalla de noche de siempre, y papel, que
+      // es como se lee una partitura de verdad. El papel no es un filtro
+      // sobre lo dibujado: son otros colores, dibujados de nuevo.
+      const INK = {
+        dark:  { base:'#C8BFE0', plain:'#C8BFE0', gold:'#F59E0B', grey:'#3D3555',
+                 correct:'#10B981', wrong:'#EF4444', past:'#4A4163' },
+        paper: { base:'#241F38', plain:'#241F38', gold:'#C2410C', grey:'#BDB7CB',
+                 correct:'#047857', wrong:'#B91C1C', past:'#A49CB8' },
+      };
+      let _inkName = 'dark';
+
+      function setInk(name) {
+        const k = INK[name] ? name : 'dark';
+        if (k === _inkName) return;
+        _inkName = k;
+        const c = INK[k];
+        BASE_COLOR = c.base;  PLAIN_COLOR = c.plain; GOLD_COLOR = c.gold;
+        GREY_COLOR = c.grey;  CORRECT_COLOR = c.correct; WRONG_COLOR = c.wrong;
+        PAST_COLOR = c.past;
+        _rerender();
+      }
+      function ink() { return _inkName; }
+
+      // Vuelve a dibujar lo mismo que hay ahora. La vista (pagina o tira)
+      // va aparte de las opciones, asi que hay que pasarla a mano o un
+      // cambio de tinta devolveria la tira a pagina.
+      function _rerender() {
+        if (!_s.songId || !_s.containerId) return;
+        // Al salir de una sesion el contenedor desaparece; sin esto, un
+        // cambio de tinta dibujaria en el vacio.
+        if (!document.getElementById(_s.containerId)) return;
+        render(_s.containerId, _s.songId, _s.lastOpts || {});
+      }
       const STEM_RATIO    = 0.92;      // shorten stems slightly for aesthetics
 
       // Duration → VexFlow code
@@ -19376,6 +19456,10 @@ document.addEventListener('DOMContentLoaded', () => {
         // previous song and dragged it back onto the screen.
         _s.containerId = containerId;
         _s.songId      = songId;
+        // Con que se dibujo esta partitura. Volver a dibujarla (cambio de
+        // tinta, de mano, de nombres) repite estas mismas opciones: al
+        // adivinarlas se perdia la vista de tira o la segunda mano.
+        _s.lastOpts    = Object.assign({}, options);
 
         container.innerHTML = '<div class="sheet-loading"><div class="sheet-loading-spinner"></div><span>Rendering...</span></div>';
 
@@ -19437,6 +19521,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const beatsPerBar = parseInt(timeSig.split('/')[0], 10) || 4;
         const beatValue   = parseInt(timeSig.split('/')[1], 10) || 4;
 
+        // Las corcheas se unen por tiempo, no de cualquier manera: en 4/4
+        // o 3/4, de negra en negra; en 6/8 y 9/8, de tres en tres, que es
+        // como se cuenta y como se lee.
+        const beamGroups = (beatValue === 8 && beatsPerBar % 3 === 0)
+          ? [new VF.Fraction(3, 8)]
+          : [new VF.Fraction(1, beatValue)];
+
         // A MIDI file carries no fingering, so an imported song arrives
         // with none. Suggest one for the notes that lack it; a finger
         // written by a person is never overwritten.
@@ -19492,7 +19583,7 @@ document.addEventListener('DOMContentLoaded', () => {
                           : containerW;
         // La tira se lee de lejos, en una tablet apoyada en el atril: la
         // notacion se dibuja algo mas grande que en la vista de pagina.
-        const SCALE     = ribbon ? (options.scale || 1.18) : 1;
+        const SCALE     = ribbon ? (options.scale || 1.32) : 1;
 
         // Create renderer
         const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
@@ -19650,11 +19741,25 @@ document.addEventListener('DOMContentLoaded', () => {
                   try { new VF.Formatter().joinVoices([o.v]).format([o.v], fmtW); } catch(e2) {}
                 });
               }
+
+              // Las barras se crean ANTES de dibujar las notas. Crear una
+              // barra fija la direccion de las plicas de su grupo; hechas
+              // despues, las plicas ya estaban pintadas hacia el otro lado
+              // y la barra quedaba suelta, flotando lejos de las cabezas.
+              const beams = [];
               voices.forEach(o => {
-                o.v.draw(ctx, o.stave);
                 try {
-                  VF.Beam.generateBeams(o.notes).forEach(b => b.setContext(ctx).draw());
-                } catch(e) { /* skip beaming errors */ }
+                  VF.Beam.generateBeams(o.notes, {
+                    groups: beamGroups,
+                    beam_rests: false,
+                    maintain_stem_directions: false,
+                  }).forEach(bm => beams.push(bm));
+                } catch(e) { /* sin barras se sigue leyendo */ }
+              });
+
+              voices.forEach(o => o.v.draw(ctx, o.stave));
+              beams.forEach(bm => {
+                try { bm.setContext(ctx).draw(); } catch(e) {}
               });
             }
 
@@ -19956,15 +20061,17 @@ document.addEventListener('DOMContentLoaded', () => {
         _s.showFingers = fingersOn;
         if (handMode) _s.handMode = handMode;
         if (_s.songId && _s.containerId) {
-          render(_s.containerId, _s.songId, {
+          _s.lastOpts = Object.assign({}, _s.lastOpts, {
             showNoteNames: namesOn, showFingers: fingersOn, handMode: _s.handMode,
           });
+          _rerender();
         }
       }
 
       function setHandMode(mode) {
         _s.handMode = (mode === 'left' || mode === 'both') ? mode : 'right';
-        if (_s.songId && _s.containerId) render(_s.containerId, _s.songId);
+        _s.lastOpts = Object.assign({}, _s.lastOpts, { handMode: _s.handMode });
+        _rerender();
       }
 
       function isTwoHands() { return !!_s.twoHands; }
@@ -19995,6 +20102,8 @@ document.addEventListener('DOMContentLoaded', () => {
         playheadPct,
         ribbonMode,
         noteOffsetX,
+        setInk,
+        ink,
         renderClefPlate,
       };
     })();
@@ -22103,6 +22212,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Render sheet music up front
         if (typeof SheetMusic !== 'undefined') {
+          // La leccion abre siempre sobre fondo oscuro, y su boton Blanca
+          // empieza apagado: la tinta tiene que empezar igual, venga de
+          // donde venga (una sesion en papel la habria dejado oscura).
+          if (SheetMusic.setInk) SheetMusic.setInk('dark');
           SheetMusic.render('lesson-sheet-music', songId,
             { showNoteNames: NoteNames.enabled(), showFingers: NoteNames.fingersOn(),
               handMode: NoteNames.handMode() });
@@ -22134,6 +22247,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const isOn = scroll.classList.toggle('sheet-bg--light');
         btn.classList.toggle('toggle-on', isOn);
         btn.textContent = isOn ? '🌙 Dark' : '☀️ White';
+        // Sobre papel blanco la lavanda no se ve: hay que cambiar la tinta.
+        if (typeof SheetMusic !== 'undefined' && SheetMusic.setInk) {
+          SheetMusic.setInk(isOn ? 'paper' : 'dark');
+        }
       }
 
       // Reading mode: the score with nothing said about it. No gold on
@@ -25158,10 +25275,15 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="recital-sheet-wrap${_ribbon ? ' rs-ribbon' : ''}" id="rs-sheet"></div>
             <div class="rs-clef-plate" id="rs-clef-plate" aria-hidden="true"></div>
             <div class="rs-playhead" id="rs-playhead" aria-hidden="true"></div>
+            <div class="rs-veil" id="rs-veil" aria-hidden="true">
+              <div class="rs-veil-card">${_rt('rs_paused','Paused')}</div>
+            </div>
           </div>
           <div class="rs-controls" id="rs-controls"></div>
           <div class="rs-footer">
             <button class="lesson-btn" onclick="RecitalManager.endSession(true)">■ ${_rt('rs_stop','Stop')}</button>
+            <button class="rs-ctl rs-ctl--big" id="rs-pause" onclick="RecitalManager.togglePause()"
+              title="${_rt('rs_pause_t','Stop the clock without leaving the song')}">⏸ ${_rt('rs_pause','Pause')}</button>
             <button class="rs-ctl rs-ctl--big" onclick="RecitalManager.restart()"
               title="${_rt('rs_repeat_t','Start this song again from the beginning')}">🔄 ${_rt('rs_repeat','Repeat')}</button>
             ${isRecital ? '' : `
@@ -25176,6 +25298,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Render real notation. SheetMusic filters notes with the same
         // right-hand rule used above, so its indexes match ours 1:1.
         if (typeof SheetMusic !== 'undefined') {
+          _applyPaper();
           SheetMusic.render('rs-sheet', song.id, _sheetOpts());
           // El modo de esta pantalla manda: una leccion pudo dejar la
           // partitura limpia (o con guia) y aqui se vuelve a fijar.
@@ -25202,6 +25325,8 @@ document.addEventListener('DOMContentLoaded', () => {
           _buildControls();      // bar count is known once the stave exists
         }, 250);
         _sessionActive = true;
+        _paused = false;
+        _paintPause();
 
         // Play demo audio for first note
         _playCurrentNote();
@@ -25338,6 +25463,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="rs-ctl rs-ctl--sm ${_plainSheet ? 'rs-ctl--on' : ''}" id="rs-sheet-plain"
               title="${_rt('rs_sheet_plain_t','Just the score: no colours and no note played for you')}"
               onclick="RecitalManager.setSheetPlain(true)">${_rt('rs_sheet_plain','📄 Read only')}</button>
+            <button class="rs-ctl rs-ctl--sm ${_paper ? 'rs-ctl--on' : ''}" id="rs-paper"
+              title="${_rt('rs_paper_t','The score on a light sheet, as it is printed')}"
+              onclick="RecitalManager.togglePaper()">${_paper ? _rt('rs_paper_off','🌙 Night') : _rt('rs_paper_on','☀️ Paper')}</button>
           </div>
           <div class="rs-ctl-group">
             <span class="rs-ctl-label">${_rt('rs_view','View')}</span>
@@ -25694,6 +25822,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const d = JSON.parse(localStorage.getItem(k) || '{}');
           _plainSheet = !!d.plainSheet;
           _ribbon     = !!d.ribbonView;
+          _paper      = !!d.paperInk;
         } catch (e) {}
       }
 
@@ -25706,8 +25835,74 @@ document.addEventListener('DOMContentLoaded', () => {
           const d = JSON.parse(localStorage.getItem(k) || '{}');
           d.plainSheet = _plainSheet;
           d.ribbonView = _ribbon;
+          d.paperInk   = _paper;
           localStorage.setItem(k, JSON.stringify(d));
         } catch (e) {}
+      }
+
+      // -- Papel ---------------------------------------------------
+      // Tinta oscura sobre hoja clara. No es un filtro: la partitura se
+      // vuelve a dibujar con otros colores, que es lo unico que se lee
+      // bien sobre blanco.
+      let _paper = false;
+
+      function togglePaper() {
+        _paper = !_paper;
+        _applyPaper();
+        _savePlain();
+        const b = document.getElementById('rs-paper');
+        if (b) {
+          b.textContent = _paper ? _rt('rs_paper_off','🌙 Night') : _rt('rs_paper_on','☀️ Paper');
+          b.classList.toggle('rs-ctl--on', _paper);
+        }
+        _afterSheetReady(() => {
+          if (_ribbon && typeof SheetMusic !== 'undefined' && SheetMusic.renderClefPlate) {
+            SheetMusic.renderClefPlate('rs-clef-plate');
+          }
+          _fitRibbonChrome();
+          if (_activeSession) _activateChip(_activeSession.noteIndex);
+        });
+      }
+
+      function _applyPaper() {
+        const ov = document.getElementById('recital-session-overlay');
+        if (ov) ov.classList.toggle('rs-paper', _paper);
+        if (typeof SheetMusic !== 'undefined' && SheetMusic.setInk) {
+          SheetMusic.setInk(_paper ? 'paper' : 'dark');
+        }
+      }
+
+      // -- Pausa --------------------------------------------------
+      // Para el reloj y el metronomo y deja de juzgar lo que se toca: en
+      // pausa uno prueba un pasaje suelto sin que le cuente fallos.
+      let _paused = false;
+
+      function togglePause() {
+        if (!_activeSession) return;
+        setPaused(!_paused);
+      }
+
+      function setPaused(on) {
+        _paused = !!on;
+        if (_paused) {
+          _sessionActive = false;
+          _clearTimers();
+        } else {
+          _sessionActive = true;
+          if (_mode === 'tempo') _startTempo();
+        }
+        _paintPause();
+      }
+
+      function _paintPause() {
+        const b = document.getElementById('rs-pause');
+        if (b) {
+          b.textContent = _paused ? ('▶ ' + _rt('rs_resume','Resume'))
+                                  : ('⏸ ' + _rt('rs_pause','Pause'));
+          b.classList.toggle('rs-ctl--on', _paused);
+        }
+        const veil = document.getElementById('rs-veil');
+        if (veil) veil.classList.toggle('rs-veil--on', _paused);
       }
 
       // Vuelve a tocar la cancion que acaba de terminar, no la del recital.
@@ -25830,7 +26025,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       function _playCurrentNote() {
-        if (!_activeSession) return;
+        if (!_activeSession || _paused) return;
         // En solo lectura nadie sopla la respuesta: la nota no suena antes.
         if (_plainSheet) return;
         const n = _activeSession.notes[_activeSession.noteIndex];
@@ -25891,12 +26086,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Deactivate MIDI / screen input via flag
         _sessionActive = false;
+        _paused = false;
+        _paintPause();
         _clearTimers();
         // "Solo lectura" es de esta pantalla: al terminar se devuelve el
         // modo global a normal para no dejar una leccion sin sus colores.
         // startSession() lo vuelve a poner en la siguiente cancion.
         if (_plainSheet && typeof SheetMusic !== 'undefined' && SheetMusic.setPlainMode) {
           SheetMusic.setPlainMode(false);
+        }
+        // La tinta de papel es de esta pantalla: una leccion se dibuja
+        // sobre fondo oscuro y con lavanda no se veria nada.
+        if (typeof SheetMusic !== 'undefined' && SheetMusic.setInk) {
+          SheetMusic.setInk('dark');
         }
         if (typeof PianoKeyboard !== 'undefined') {
           PianoKeyboard.setClickEnabled(false);
@@ -25959,7 +26161,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       return { render, showPicker, selectSong, _pick, playSongNow, startSession, endSession,
-               playAgain, setSheetPlain, setSheetView,
+               playAgain, setSheetPlain, setSheetView, togglePause, togglePaper,
                setMode, setSpeed, toggleLoop, setLoop,
                restart, nextSong, prevSong, hopSong, setHand,
                _jumpPicker, _filterPicker, _clearPickerSearch, _changeRepertoire, _toggleRemoved };
@@ -26411,6 +26613,13 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_view_page_t:'The score as a page: it goes down line by line',
         rs_view_ribbon:'➡️ Strip',
         rs_view_ribbon_t:'One single line that runs past a fixed mark',
+        rs_paper_on:'☀️ Paper',
+        rs_paper_off:'🌙 Night',
+        rs_paper_t:'The score on a light sheet, as it is printed',
+        rs_pause:'Pause',
+        rs_pause_t:'Stop the clock without leaving the song',
+        rs_resume:'Resume',
+        rs_paused:'⏸ Paused',
         rs_repeat:'Repeat',
         rs_repeat_t:'Start this song again from the beginning',
         rs_prev:'Previous',
@@ -26579,6 +26788,13 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_view_page_t:'La partitura como una hoja: baja renglón a renglón',
         rs_view_ribbon:'➡️ Tira',
         rs_view_ribbon_t:'Una sola línea que pasa por delante de una marca fija',
+        rs_paper_on:'☀️ Papel',
+        rs_paper_off:'🌙 Noche',
+        rs_paper_t:'La partitura sobre hoja clara, como va impresa',
+        rs_pause:'Pausa',
+        rs_pause_t:'Para el reloj sin salir de la canción',
+        rs_resume:'Seguir',
+        rs_paused:'⏸ En pausa',
         rs_repeat:'Repetir',
         rs_repeat_t:'Volver a empezar esta canción desde el principio',
         rs_prev:'Anterior',
