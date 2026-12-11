@@ -19431,8 +19431,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // Songs that carry absolute beat positions (t) are laid out from
       // them; the older songs have none, so their notes follow one after
       // another exactly as they always did.
-      function _toGroups(handNotes) {
+      function _toGroups(handNotes, beatsPerBar) {
         if (!handNotes || !handNotes.length) return [];
+        const BPB = beatsPerBar || 4;
 
         let acc = 0;
         const stamped = handNotes.map(n => {
@@ -19452,18 +19453,41 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const out = [];
+        let cursor = 0;                 // hasta que tiempo se ha escrito
+        const barEnd = t => (Math.floor(t / BPB + 1e-6) + 1) * BPB;
+
+        // Silencios desde donde vamos hasta 'to', sin cruzar la barra:
+        // una figura a caballo entre dos compases descuadra el compas.
+        const fillTo = to => {
+          let guard = 0;
+          while (to - cursor > 0.2 && guard++ < 64) {
+            const stop  = Math.min(to, barEnd(cursor));
+            const rests = _restsFor(stop - cursor);
+            if (!rests.length) { cursor = stop; continue; }
+            rests.forEach(r => { r.beat = cursor; cursor += r.beats; out.push(r); });
+            if (stop - cursor > 0.2) cursor = stop;   // el resto no se puede escribir
+          }
+          if (cursor < to) cursor = to;
+        };
+
         chords.forEach((g, k) => {
+          if (g.beat - cursor > 0.2) fillTo(g.beat);
+          cursor = Math.max(cursor, g.beat);
           const own  = Math.max.apply(null, g.notes.map(n => BEAT_MAP[n.duration] || 1));
           const next = chords[k + 1];
           const room = next ? (next.beat - g.beat) : own;
-          // A chord is never drawn longer than the space before the next
-          // one, or the following notes would be pushed out of their bar.
-          const show = (room > 0.001) ? Math.min(own, room) : own;
+          // Una figura no se dibuja mas larga que el hueco hasta la
+          // siguiente, ni cruzando la barra de compas.
+          const toBar = barEnd(cursor) - cursor;
+          const show  = Math.max(0.25, Math.min(own, (room > 0.001) ? room : own, toBar));
           g.beats    = show;
           g.duration = _fitDur(show);
           out.push(g);
-          if (next && (room - show) > 0.2) _restsFor(room - show).forEach(r => out.push(r));
+          cursor += show;
         });
+
+        // y se cierra el ultimo compas
+        fillTo(barEnd(cursor - 0.001));
         return out;
       }
 
@@ -19472,12 +19496,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const measures = [];
         let current = [];
         let beats   = 0;
+        let fallback = false;
 
+        // Por tiempo absoluto: cada figura va al compas en el que empieza.
+        // Sumando lo dibujado, una figura que cruza la barra -una blanca
+        // en el tercer tiempo- corria de sitio todo lo que venia detras, y
+        // como cada mano se llenaba por su cuenta, las dos dejaban de
+        // coincidir en vertical. Pasaba en mas de la mitad del repertorio.
+        groups.forEach(g => {
+          if (typeof g.beat !== 'number') { fallback = true; return; }
+          const idx = Math.max(0, Math.floor(g.beat / bpm + 1e-6));
+          while (measures.length <= idx) measures.push([]);
+          measures[idx].push(g);
+        });
+
+        if (!fallback) {
+          // Un compas en el que esta mano calla se escribe en silencios,
+          // que si no VexFlow se encuentra un compas vacio.
+          for (let i = 0; i < measures.length; i++) {
+            if (!measures[i].length) measures[i] = _restsFor(bpm);
+          }
+          return measures;
+        }
+
+        // Sin tiempos (no deberia pasar), como siempre: llenando.
+        measures.length = 0;
         groups.forEach(g => {
           const b = (typeof g.beats === 'number') ? g.beats : (BEAT_MAP[g.duration] || 1);
           current.push(g);
           beats += b;
-          // Close measure when full (or overfilled - soft mode)
           if (beats >= bpm - 0.001) {
             measures.push(current);
             current = [];
@@ -19641,7 +19688,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // written by a person is never overwritten.
         _s.hints = new Map();
         parts.forEach(p => {
-          p.groups   = _toGroups(p.notes);
+          p.groups   = _toGroups(p.notes, beatsPerBar);
           p.measures = _groupMeasures(p.groups, beatsPerBar);
           if (typeof Fingering !== 'undefined') {
             Fingering.annotate(p.groups, p.clef === 'bass' ? 'left' : 'right', _s.hints);
@@ -25732,6 +25779,51 @@ document.addEventListener('DOMContentLoaded', () => {
       function _clearTimers() {
         if (_noteTimer)  { clearTimeout(_noteTimer);   _noteTimer  = null; }
         if (_metroTimer) { clearInterval(_metroTimer); _metroTimer = null; }
+        if (_chordTimer) { clearTimeout(_chordTimer);  _chordTimer = null; }
+      }
+
+      // -- Notas dobles -------------------------------------------
+      // Lo que suena a la vez se toca a la vez. Medio segundo desde la
+      // primera tecla para soltar las demas: con el raton da tiempo de
+      // sobra, y con las dos manos en el piano es lo natural.
+      const CHORD_MS = 500;
+      let _chordTimer = null;
+
+      // Se acabo el tiempo con notas por tocar: se deshace lo tocado de
+      // ese acorde y se vuelve a pedir entero. No cuenta como fallo.
+      function _chordTooSlow() {
+        _chordTimer = null;
+        const s = _activeSession;
+        if (!s || !s.pending || !s.pending.size) return;
+        const got = s.chordGot || [];
+        if (!got.length) return;
+        s.hits = Math.max(0, s.hits - got.length);
+        s.currentStreak = 0;
+        got.forEach(p => s.pending.add(p));
+        s.chordGot = [];
+        if (typeof SheetMusic !== 'undefined' && SheetMusic.clearMarks) {
+          SheetMusic.clearMarks(got.map(p => s.notes[p]._idx));
+        }
+        _activateChip(s.noteIndex);
+        _updateHud();
+        _flashHint(_rt('rs_chord_hint','✋ Las dos a la vez'));
+      }
+
+      // Un aviso corto en el pie, donde ya se explica que hacer.
+      let _hintTimer = null;
+      function _flashHint(text) {
+        const el = document.getElementById('rs-hint');
+        if (!el) return;
+        if (_hintTimer) clearTimeout(_hintTimer);
+        el.textContent = text;
+        el.style.color = '#FFA500';
+        _hintTimer = setTimeout(() => {
+          // El texto de siempre se vuelve a pedir, no se guarda: entre
+          // medias el modo puede haber cambiado.
+          el.textContent = _hintText();
+          el.style.color = '';
+          _hintTimer = null;
+        }, 1600);
       }
 
       function _loopRange() {
@@ -26292,6 +26384,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (isHit) {
           s.pending.delete(matched);
+          // Si este tiempo lleva varias notas, arranca la cuenta atras
+          // con la primera: las demas tienen que venir detras, juntas.
+          const ev = s.events[s.evOf[noteIndex]];
+          if (ev && ev.pos.length > 1 && _mode !== 'tempo') {
+            s.chordGot = (s.chordGot || []).concat([matched]);
+            if (s.pending.size && !_chordTimer) {
+              _chordTimer = setTimeout(_chordTooSlow, CHORD_MS);
+            }
+            if (!s.pending.size && _chordTimer) {
+              clearTimeout(_chordTimer); _chordTimer = null;
+            }
+          }
           s.hits++;
           s.currentStreak++;
           s.bestStreak = Math.max(s.bestStreak, s.currentStreak);
@@ -26316,6 +26420,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Wait until every note owed for this beat has been played
         if (s.pending.size > 0) return;
+        if (_chordTimer) { clearTimeout(_chordTimer); _chordTimer = null; }
+        s.chordGot = [];
         // Y nada mas: antes sonaba aqui la nota siguiente, como ayuda,
         // pero a quien acaba de tocar bien le suena a que ha tocado dos.
         // La nota de muestra se reserva para cuando el cursor se mueve
@@ -26856,6 +26962,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_view_ribbon:'➡️ Strip',
         rs_view_ribbon_t:'One single line that runs past a fixed mark',
         rs_keys_t:'A piano below, with the keys to press lit up',
+        rs_chord_hint:'✋ Both together',
         rs_paper_on:'☀️ Paper',
         rs_paper_off:'🌙 Night',
         rs_paper_t:'The score on a light sheet, as it is printed',
@@ -27032,6 +27139,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_view_ribbon:'➡️ Tira',
         rs_view_ribbon_t:'Una sola línea que pasa por delante de una marca fija',
         rs_keys_t:'Un piano abajo, con las teclas que tocan encendidas',
+        rs_chord_hint:'✋ Las dos a la vez',
         rs_paper_on:'☀️ Papel',
         rs_paper_off:'🌙 Noche',
         rs_paper_t:'La partitura sobre hoja clara, como va impresa',

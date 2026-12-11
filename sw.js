@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v10';  // Sin nota fantasma y cada mano con su color
+const VERSION = 'v11';  // Compases alineados y notas dobles a la vez
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {
