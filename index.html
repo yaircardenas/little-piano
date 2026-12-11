@@ -6252,6 +6252,17 @@ button:focus:not(:focus-visible),
 }
 .rs-veil--on { display: flex; }
 
+/* El piano de la sesion. Debajo de la partitura, con las teclas que
+   tocan encendidas: para quien aun no lee de corrido, es por donde mira. */
+.rs-keys {
+  flex-shrink: 0;
+  padding: 6px 12px 8px;
+  background: rgba(10,5,20,0.75);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  overflow-x: auto;
+}
+.rs-keys--off { display: none; }
+
 /* Papel: la partitura sobre hoja clara, como la de verdad. El fondo va en
    una variable porque la placa de clave y la banda se tinen con el. */
 .recital-session-overlay { --rs-paper: #0A0514; --rs-paper-0: rgba(10,5,20,0); }
@@ -6413,12 +6424,18 @@ button:focus:not(:focus-visible),
 .recital-session-result {
   position: absolute;
   inset: 0;
+  /* Por encima de todo lo de la tira: banda, cabezal, placa de clave y
+     velo de pausa llevan z-index, y sin uno el resumen quedaba debajo de
+     la partitura, transparente y con la sesion aparentemente viva. */
+  z-index: 40;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 16px;
   background: rgba(10,5,20,0.95);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   padding: 20px;
   text-align: center;
 }
@@ -18864,6 +18881,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
 
+      // Un acorde entero. highlightNext apaga todo antes de encender,
+      // asi que llamarla nota a nota solo dejaria encendida la ultima.
+      function highlightNextSet(notes) {
+        _clearClassFromAll('pk-next');
+        (notes || []).forEach(n => {
+          const name = (n && n.note) ? n.note : n;
+          if (!name) return;
+          _getKeys(name).forEach(k => {
+            k.classList.add('pk-next');
+            if (n && n.finger != null) _showFinger(k, n.finger);
+          });
+        });
+      }
+
       function highlightPlaying(noteName) {
         // Clear previous "playing" highlight from all keys first
         _clearClassFromAll('pk-playing');
@@ -19050,6 +19081,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return {
         render,
         highlightNext,
+        highlightNextSet,
         highlightPlaying,
         flashCorrect,
         flashWrong,
@@ -19873,7 +19905,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // -- Public API ------------------------------------------------
 
       // Accepts one index, or several when both hands sound together
-      function highlightNote(index) {
+      function highlightNote(index, glideMs) {
         const list = Array.isArray(index) ? index : [index];
         const set  = new Set(list);
         _s.hlIndex = list.length ? list[0] : -1;
@@ -19903,7 +19935,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // (SVG inside an overflow container), so the scroll is manual.
         const target = _s.noteRefs.find(r => r.globalIdx === _s.hlIndex);
         if (target && target.vfNote.attrs && target.vfNote.attrs.el) {
-          if (_s.ribbon) _scrollNoteToHead(target.vfNote.attrs.el);
+          if (_s.ribbon) _scrollNoteToHead(target.vfNote.attrs.el, glideMs);
           else           _scrollNoteIntoBand(target.vfNote.attrs.el);
         }
       }
@@ -19939,7 +19971,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // La tira no baja: corre. La nota que toca se coloca siempre en el
       // cabezal, a algo menos de un tercio del borde izquierdo, de modo que
       // por delante siempre queda musica que leer.
-      function _scrollNoteToHead(el) {
+      function _scrollNoteToHead(el, glideMs) {
         const box = _scrollerX();
         if (!box || !el.getBoundingClientRect) return;
         const noteRect = el.getBoundingClientRect();
@@ -19947,12 +19979,71 @@ document.addEventListener('DOMContentLoaded', () => {
         const x    = noteRect.left - boxRect.left + box.scrollLeft;
         let   next = x - box.clientWidth * PLAYHEAD_PCT;
         next = Math.max(0, Math.min(next, box.scrollWidth - box.clientWidth));
+        if (glideMs < 0) return;          // la cinta ya se esta deslizando sola
+        if (glideMs > 0) { _glideTo(box, next, glideMs); return; }
+        _cancelGlide();
         if (Math.abs(next - box.scrollLeft) < 2) return;
         if (typeof box.scrollTo === 'function') {
           box.scrollTo({ left: next, behavior: 'smooth' });
         } else {
           box.scrollLeft = next;
         }
+      }
+
+      // -- Avance continuo ------------------------------------------
+      // A tempo la tira no salta de nota en nota: se desliza a velocidad
+      // constante hasta donde tiene que estar cuando suene la siguiente.
+      // Lineal a proposito; cualquier curva de arranque y frenada haria
+      // que la musica pareciera ir a destiempo.
+      let _glideRAF = null;
+      let _glideBox = null;
+
+      function _cancelGlide() {
+        if (_glideRAF) { cancelAnimationFrame(_glideRAF); _glideRAF = null; }
+        if (_glideBox) { _glideBox.style.scrollBehavior = ''; _glideBox = null; }
+      }
+
+      function _glideTo(box, to, ms) {
+        _cancelGlide();
+        const from = box.scrollLeft;
+        const dist = to - from;
+        if (Math.abs(dist) < 1) return;
+        // El contenedor lleva scroll-behavior: smooth, que es lo que
+        // conviene para los saltos de nota en nota. Pero aqui escribimos
+        // cada fotograma, y entonces esa suavidad del navegador pelea con
+        // la nuestra: cada escritura arranca una animacion nueva hacia un
+        // punto a un pixel, y la cinta se queda clavada. Mientras dura el
+        // deslizamiento, el navegador no suaviza nada.
+        _glideBox = box;
+        box.style.scrollBehavior = 'auto';
+        const t0 = performance.now();
+        const step = now => {
+          const k = Math.min(1, (now - t0) / ms);
+          box.scrollLeft = from + dist * k;
+          if (k < 1) {
+            _glideRAF = requestAnimationFrame(step);
+          } else {
+            _glideRAF = null;
+            box.style.scrollBehavior = '';
+            _glideBox = null;
+          }
+        };
+        _glideRAF = requestAnimationFrame(step);
+      }
+
+      // Parar la cinta donde este: al pausar, la musica se queda quieta.
+      function stopGlide() { _cancelGlide(); }
+
+      // Deslizar hasta una nota concreta durante los milisegundos dados.
+      function glideToNote(index, ms) {
+        if (!_s.ribbon) return;
+        // Puede llegar una lista: cuando suenan dos manos a la vez, el
+        // indice es el del acorde entero. Con la primera basta, que todas
+        // caen en la misma vertical.
+        const want = Array.isArray(index) ? index[0] : index;
+        const ref = _s.noteRefs.find(r => r.globalIdx === want);
+        const el  = ref && ref.vfNote && ref.vfNote.attrs && ref.vfNote.attrs.el;
+        if (el) _scrollNoteToHead(el, ms);
       }
 
       function playheadPct() { return PLAYHEAD_PCT; }
@@ -20164,6 +20255,8 @@ document.addEventListener('DOMContentLoaded', () => {
         isTwoHands,
         setPlainMode,
         plainMode,
+        glideToNote,
+        stopGlide,
         playheadPct,
         ribbonMode,
         noteOffsetX,
@@ -25344,6 +25437,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="rs-veil-card">${_rt('rs_paused','Paused')}</div>
             </div>
           </div>
+          <div class="rs-keys${_keys ? '' : ' rs-keys--off'}" id="rs-keys"></div>
           <div class="rs-controls" id="rs-controls"></div>
           <div class="rs-footer">
             <button class="lesson-btn" onclick="RecitalManager.endSession(true)">■ ${_rt('rs_stop','Stop')}</button>
@@ -25362,6 +25456,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Render real notation. SheetMusic filters notes with the same
         // right-hand rule used above, so its indexes match ours 1:1.
+        // El piano de abajo se ajusta a las notas de la cancion: una
+        // importada se sale de las dos octavas de siempre.
+        if (_keys && typeof PianoKeyboard !== 'undefined' && PianoKeyboard.fitToNotes) {
+          PianoKeyboard.fitToNotes('rs-keys', song.notes, { large: false });
+        }
+
         if (typeof SheetMusic !== 'undefined') {
           _applyPaper();
           SheetMusic.render('rs-sheet', song.id, _sheetOpts());
@@ -25480,9 +25580,43 @@ document.addEventListener('DOMContentLoaded', () => {
         return (MAP[m[1]] || m[1]) + m[2];
       }
 
-      function _activateChip(idx) {
+      function _activateChip(idx, glideMs) {
         // Gold-highlights every note due now (both hands) and scrolls to it.
-        if (typeof SheetMusic !== 'undefined') SheetMusic.highlightNote(_staveIdxAt(idx));
+        if (typeof SheetMusic !== 'undefined') SheetMusic.highlightNote(_staveIdxAt(idx), glideMs);
+        _lightKeys(idx);
+      }
+
+      // Las teclas que hay que pulsar ahora, encendidas en el piano de
+      // abajo. Van todas de una vez: encenderlas una por una apagaria la
+      // anterior, porque highlightNext limpia antes de encender.
+      function _lightKeys(idx) {
+        if (!_keys || !_activeSession) return;
+        if (typeof PianoKeyboard === 'undefined' || !PianoKeyboard.highlightNextSet) return;
+        const ev  = _activeSession.events[_activeSession.evOf[idx]];
+        const pos = ev ? ev.pos : [idx];
+        PianoKeyboard.highlightNextSet(pos.map(p => _activeSession.notes[p]).filter(Boolean));
+      }
+
+      // -- Piano de la sesion --------------------------------------
+      let _keys = true;
+
+      function toggleKeys() {
+        _keys = !_keys;
+        _savePlain();
+        const host = document.getElementById('rs-keys');
+        if (host) host.classList.toggle('rs-keys--off', !_keys);
+        const b = document.getElementById('rs-keys-btn');
+        if (b) b.classList.toggle('rs-ctl--on', _keys);
+        if (_keys && typeof PianoKeyboard !== 'undefined' && PianoKeyboard.fitToNotes) {
+          const song = _sessionSong();
+          if (song && host && !host.children.length) {
+            PianoKeyboard.fitToNotes('rs-keys', song.notes, { large: false });
+          }
+          if (_activeSession) _lightKeys(_activeSession.noteIndex);
+        }
+        // La partitura se queda con menos (o mas) alto: la tira tiene que
+        // volver a medir su banda y su cabezal.
+        _afterSheetReady(() => _fitRibbonChrome());
       }
 
       // -- Control bar: mode, speed, practice loop ----------------
@@ -25540,6 +25674,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <button class="rs-ctl rs-ctl--sm ${_ribbon ? 'rs-ctl--on' : ''}" id="rs-view-ribbon"
               title="${_rt('rs_view_ribbon_t','One single line that runs past a fixed mark')}"
               onclick="RecitalManager.setSheetView('ribbon')">${_rt('rs_view_ribbon','➡️ Strip')}</button>
+            <button class="rs-ctl rs-ctl--sm ${_keys ? 'rs-ctl--on' : ''}" id="rs-keys-btn"
+              title="${_rt('rs_keys_t','A piano below, with the keys to press lit up')}"
+              onclick="RecitalManager.toggleKeys()">🎹</button>
           </div>
           <div class="rs-ctl-group">
             <button class="rs-ctl ${_mode === 'wait' ? 'rs-ctl--on' : ''}" id="rs-mode-wait"
@@ -25630,9 +25767,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const ev = _activeSession.events[_activeSession.evOf[idx]];
         _activeSession.pending = new Set(ev ? ev.pos : [idx]);
         _judged = false;
-        _activateChip(idx);
 
-        if (_mode !== 'tempo') return;      // 'wait' mode advances on input
+        if (_mode !== 'tempo') {            // 'wait' mode advances on input
+          _activateChip(idx);
+          return;
+        }
 
         const song   = _sessionSong();
         const beatMs = 60000 / _currentBpm(song);
@@ -25641,6 +25780,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const beats  = nextEv ? (nextEv.beat - (ev ? ev.beat : 0))
                               : _beatsOf(_activeSession.notes[idx]);
         const holdMs = Math.max(220, beats * beatMs);
+
+        // A tempo la tira no da saltos: la cinta se desliza a velocidad
+        // constante y deja la nota siguiente en el cabezal justo cuando
+        // le toca sonar. Mientras se desliza, iluminar no mueve nada
+        // (el -1): si no, los dos desplazamientos se peleaban.
+        const nextIdx  = _nextPos(idx);
+        const gliding  = _ribbon && nextIdx < _activeSession.notes.length
+                         && typeof SheetMusic !== 'undefined' && !!SheetMusic.glideToNote;
+        _activateChip(idx, gliding ? -1 : undefined);
+        if (gliding) SheetMusic.glideToNote(_staveIdxAt(nextIdx), holdMs);
 
         _noteTimer = setTimeout(() => {
           // Anything left unplayed when the beat passes counts as a miss
@@ -25888,6 +26037,7 @@ document.addEventListener('DOMContentLoaded', () => {
           _plainSheet = !!d.plainSheet;
           _ribbon     = !!d.ribbonView;
           _paper      = !!d.paperInk;
+          _keys       = d.sessionKeys !== false;
         } catch (e) {}
       }
 
@@ -25901,6 +26051,7 @@ document.addEventListener('DOMContentLoaded', () => {
           d.plainSheet = _plainSheet;
           d.ribbonView = _ribbon;
           d.paperInk   = _paper;
+          d.sessionKeys = _keys;
           localStorage.setItem(k, JSON.stringify(d));
         } catch (e) {}
       }
@@ -25952,6 +26103,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (_paused) {
           _sessionActive = false;
           _clearTimers();
+          if (typeof SheetMusic !== 'undefined' && SheetMusic.stopGlide) SheetMusic.stopGlide();
         } else {
           _sessionActive = true;
           if (_mode === 'tempo') _startTempo();
@@ -26130,6 +26282,12 @@ document.addEventListener('DOMContentLoaded', () => {
           s.misses++;
           s.currentStreak = 0;
         }
+        if (_keys && typeof PianoKeyboard !== 'undefined') {
+          try {
+            if (isHit) PianoKeyboard.flashCorrect(playedN);
+            else       PianoKeyboard.flashWrong(playedN);
+          } catch (e) {}
+        }
 
         _judged = true;
         s.timing.push({ note: playedN, hit: isHit, time: Date.now() - s.startTime });
@@ -26226,7 +26384,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       return { render, showPicker, selectSong, _pick, playSongNow, startSession, endSession,
-               playAgain, setSheetPlain, setSheetView, togglePause, togglePaper,
+               playAgain, setSheetPlain, setSheetView, togglePause, togglePaper, toggleKeys,
                setMode, setSpeed, toggleLoop, setLoop,
                restart, nextSong, prevSong, hopSong, setHand,
                _jumpPicker, _filterPicker, _clearPickerSearch, _changeRepertoire, _toggleRemoved };
@@ -26678,6 +26836,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_view_page_t:'The score as a page: it goes down line by line',
         rs_view_ribbon:'➡️ Strip',
         rs_view_ribbon_t:'One single line that runs past a fixed mark',
+        rs_keys_t:'A piano below, with the keys to press lit up',
         rs_paper_on:'☀️ Paper',
         rs_paper_off:'🌙 Night',
         rs_paper_t:'The score on a light sheet, as it is printed',
@@ -26853,6 +27012,7 @@ document.addEventListener('DOMContentLoaded', () => {
         rs_view_page_t:'La partitura como una hoja: baja renglón a renglón',
         rs_view_ribbon:'➡️ Tira',
         rs_view_ribbon_t:'Una sola línea que pasa por delante de una marca fija',
+        rs_keys_t:'Un piano abajo, con las teclas que tocan encendidas',
         rs_paper_on:'☀️ Papel',
         rs_paper_off:'🌙 Noche',
         rs_paper_t:'La partitura sobre hoja clara, como va impresa',

@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v8';   // Corcheas unidas, pausa y modo papel
+const VERSION = 'v9';   // Piano en la sesion, tira continua y botonera nueva
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {
