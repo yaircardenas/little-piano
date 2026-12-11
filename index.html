@@ -26275,7 +26275,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('recital-session-overlay')?.remove();
         const run = _lastRun;
         if (!run || run.isRecital) { _sessionLabel = null; startSession(); return; }
-        _sessionLabel = run.label || _rt('nav_freeplay', 'Free Play');
+        // Sin etiqueta propia no es Juego Libre: es una cancion a la
+        // que se ha saltado desde Ensayo, y se queda con su nombre.
+        _sessionLabel = run.label || null;
         startSession(run.id);
       }
 
@@ -26354,7 +26356,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // and wraps around, so the end of the list leads back to the start.
       function hopSong(step) {
         if (typeof SONGS === 'undefined' || !SONGS.length) return;
-        const cur = _activeSession ? _activeSession.songId : _recitalSongId;
+        // Terminada la cancion ya no hay sesion viva, y "la siguiente" se
+        // cuenta desde la que se acaba de tocar, no desde la del repertorio.
+        const cur = _activeSession ? _activeSession.songId
+                  : (_lastRun ? _lastRun.id : _recitalSongId);
         let i = SONGS.findIndex(x => x.id === cur);
         if (i < 0) i = 0;
         const target = SONGS[(i + step + SONGS.length) % SONGS.length];
@@ -26536,8 +26541,12 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
           </div>
           <div class="recital-result-btns">
-            <button class="lesson-btn lesson-btn--primary" onclick="RecitalManager.playAgain()">${T('res_again','🔄 Practice Again')}</button>
-            <button class="lesson-btn" onclick="document.getElementById('recital-session-overlay')?.remove(); RecitalManager.render();">${T('res_done','Done')}</button>
+            <button class="lesson-btn" onclick="RecitalManager.prevSong()"
+              title="${T('rs_prev_t','Previous song')}">⏮ ${T('rs_prev','Previous')}</button>
+            <button class="lesson-btn" onclick="RecitalManager.playAgain()">${T('res_again','🔄 Practice Again')}</button>
+            <button class="lesson-btn lesson-btn--primary" onclick="RecitalManager.nextSong()"
+              title="${T('rs_next_t','Next song')}">${T('rs_next','Next')} ⏭</button>
+            <button class="lesson-btn" onclick="document.getElementById('recital-session-overlay')?.remove(); RecitalManager.render();">${T('res_exit','Exit')}</button>
           </div>`;
         // The overlay is position:fixed, which already gives the result
         // panel (position:absolute; inset:0) its containing block. Forcing
@@ -27068,6 +27077,7 @@ document.addEventListener('DOMContentLoaded', () => {
         res_streak:'Best Streak',
         res_again:'🔄 Practice Again',
         res_done:'Done',
+        res_exit:'🚪 Exit',
         nav_settings:'Settings',
         // Home screen
         home_continue: 'Keep Playing',
@@ -27255,6 +27265,7 @@ document.addEventListener('DOMContentLoaded', () => {
         res_streak:'Mejor racha',
         res_again:'🔄 Ensayar otra vez',
         res_done:'Listo',
+        res_exit:'🚪 Salir',
         nav_settings:'Ajustes',
         // Home screen
         home_continue: 'Seguir Jugando',
