@@ -19257,11 +19257,11 @@ document.addEventListener('DOMContentLoaded', () => {
         _plain = !!bool;
         if (!_s.svgEl) return;
         if (_plain) {
-          _s.noteRefs.forEach(ref => _colorNote(ref, PLAIN_COLOR));
+          _s.noteRefs.forEach(ref => _colorNote(ref, _baseFor(ref)));
         } else {
           _s.corrects.clear();
           if (_s.hlIndex >= 0) highlightNote(_s.hlIndex);
-          else _s.noteRefs.forEach(ref => _colorNote(ref, _s.ribbon ? BASE_COLOR : GREY_COLOR));
+          else _s.noteRefs.forEach(ref => _colorNote(ref, _s.ribbon ? _baseFor(ref) : GREY_COLOR));
         }
       }
       function plainMode() { return _plain; }
@@ -19282,10 +19282,20 @@ document.addEventListener('DOMContentLoaded', () => {
       // sobre lo dibujado: son otros colores, dibujados de nuevo.
       const INK = {
         dark:  { base:'#C8BFE0', plain:'#C8BFE0', gold:'#F59E0B', grey:'#3D3555',
-                 correct:'#10B981', wrong:'#EF4444', past:'#4A4163' },
+                 correct:'#10B981', wrong:'#EF4444', past:'#4A4163', left:'#7FC8E8' },
         paper: { base:'#241F38', plain:'#241F38', gold:'#C2410C', grey:'#BDB7CB',
-                 correct:'#047857', wrong:'#B91C1C', past:'#A49CB8' },
+                 correct:'#047857', wrong:'#B91C1C', past:'#A49CB8', left:'#0B6E8C' },
       };
+      // La mano izquierda, en frio. Cual mano toca cada nota lo dice la
+      // clave en que esta escrita, no hacia donde apunta la plica (que
+      // solo depende de lo alta que sea la nota), y eso se lee mal. Con
+      // dos colores se ve sin pensarlo. Solo cuando se ven las dos manos:
+      // con una sola no hay nada que distinguir.
+      let   LEFT_COLOR    = '#7FC8E8';
+
+      function _baseFor(ref) {
+        return (_s.twoHands && ref && ref.hand === 'left') ? LEFT_COLOR : BASE_COLOR;
+      }
       let _inkName = 'dark';
 
       function setInk(name) {
@@ -19294,6 +19304,7 @@ document.addEventListener('DOMContentLoaded', () => {
         _inkName = k;
         const c = INK[k];
         BASE_COLOR = c.base;  PLAIN_COLOR = c.plain; GOLD_COLOR = c.gold;
+        LEFT_COLOR = c.left;
         GREY_COLOR = c.grey;  CORRECT_COLOR = c.correct; WRONG_COLOR = c.wrong;
         PAST_COLOR = c.past;
         _rerender();
@@ -19874,6 +19885,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // Recolor all notation for dark background
         _colorAll();
 
+        // Y la mano izquierda en su color, que _colorAll pinta todo igual.
+        if (twoHands) {
+          _s.noteRefs.forEach(ref => {
+            if (ref.hand === 'left') _colorNote(ref, LEFT_COLOR);
+          });
+        }
+
         // La tira se ajusta a lo que de verdad se ha dibujado: se mide la
         // caja de la musica y la ventana del SVG se recorta a ella, con un
         // margen igual arriba y abajo. Asi la cinta queda centrada y la
@@ -19922,7 +19940,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (set.has(ref.globalIdx)) { _colorNote(ref, GOLD_COLOR); return; }
             const x = _xOf(ref);
             const past = (curX !== null && x !== null && x < curX - 1);
-            _colorNote(ref, past ? PAST_COLOR : BASE_COLOR);
+            _colorNote(ref, past ? PAST_COLOR : _baseFor(ref));
           });
         } else if (!_plain) {
           _s.noteRefs.forEach(ref => {
@@ -20166,7 +20184,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
           _s.corrects.delete(ref.globalIdx);
-          _colorNote(ref, _plain ? PLAIN_COLOR : GREY_COLOR);
+          _colorNote(ref, _plain ? _baseFor(ref) : GREY_COLOR);
         });
         if (_s.hlIndex >= 0) highlightNote(_s.hlIndex);
       }
@@ -26298,10 +26316,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Wait until every note owed for this beat has been played
         if (s.pending.size > 0) return;
+        // Y nada mas: antes sonaba aqui la nota siguiente, como ayuda,
+        // pero a quien acaba de tocar bien le suena a que ha tocado dos.
+        // La nota de muestra se reserva para cuando el cursor se mueve
+        // solo: al empezar, al repetir y al saltar de compas.
         _goTo(_nextPos(noteIndex));
-        if (_activeSession && _activeSession.noteIndex < notes.length) {
-          setTimeout(_playCurrentNote, 150);
-        }
       }
 
       function endSession(aborted) {
