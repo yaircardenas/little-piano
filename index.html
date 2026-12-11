@@ -582,9 +582,17 @@
       display: flex;
       align-items: center;
       gap: var(--space-sm);
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
+      /* En la fila, no flotando sobre ella: Melody se dibuja mayor que
+         su hueco y se le echaba encima al nombre. */
+      margin: 0 auto;
+      min-width: 0;
+      /* aire a los lados: Melody se sale de su hueco */
+      padding: 0 12px;
+    }
+    .hdr-student-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .hdr-avatar {
       width: 34px;
@@ -2619,6 +2627,22 @@
       transition: transform 0.2s ease;
     }
     .melody-nav-companion:hover { transform: scale(1.15) rotate(5deg); }
+    /* Dentro de la cabecera se dibuja a su tamano de pagina y se
+       salia por encima del nombre: aqui cabe en sus 28 px. */
+    .melody-nav-companion .melody-figure,
+    .melody-nav-companion .melody-svg-wrap {
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .melody-nav-companion .melody-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
 
 
     /* ================================================================
@@ -17850,7 +17874,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const nameEl   = document.querySelector('.hdr-student-name');
           const avatarEl = document.querySelector('.hdr-student-avatar');
           if (nameEl)   nameEl.textContent   = user.profile.name;
-          if (avatarEl) avatarEl.textContent  = user.profile.avatar;
+          if (avatarEl) avatarEl.textContent  = user.profile.avatar || '🎹';
           showScreen('home');
         } catch(err) {
           console.error('[LM] Load user failed:', err);
@@ -18086,7 +18110,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const nameEl   = document.querySelector('.hdr-student-name');
           const avatarEl = document.querySelector('.hdr-student-avatar');
           if (nameEl)   nameEl.textContent  = user.profile.name;
-          if (avatarEl) avatarEl.textContent = user.profile.avatar;
+          if (avatarEl) avatarEl.textContent = user.profile.avatar || '🎹';
           if (nav)    nav.style.display    = 'flex';
           if (header) header.style.display = 'flex';
           const savedScreen = sessionStorage.getItem('lm_current_screen');
@@ -20756,6 +20780,18 @@ document.addEventListener('DOMContentLoaded', () => {
     /* --------------------------------------------------------------
        HOME DASHBOARD RENDERER
        -------------------------------------------------------------- */
+    // Esta pantalla se arma desde aqui, asi que sus textos no pasan por
+    // el traductor de la plantilla: hay que pedirlos uno a uno.
+    function _ht(key, fallback) {
+      try {
+        if (typeof t === 'function') {
+          const v = t(key);
+          if (v && v !== key) return v;
+        }
+      } catch (e) {}
+      return fallback;
+    }
+
     function renderHomeScreen() {
       const container = document.getElementById('home-screen-content');
       if (!container) return;
@@ -20800,7 +20836,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // -- Time-of-day greeting ------------------------------------
       const hour = new Date().getHours();
-      const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+      const timeGreeting = hour < 12 ? _ht('home_morning', 'Good morning')
+                         : hour < 17 ? _ht('home_afternoon', 'Good afternoon')
+                         :             _ht('home_evening', 'Good evening');
 
       // -- Format practice time ------------------------------------
       const mins  = stats.totalPracticeMinutes || 0;
@@ -20823,7 +20861,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           <div class="home-streak-badge">
             <div class="home-streak-num">🔥 ${stats.streak || 0}</div>
-            <div class="home-streak-label">Day Streak</div>
+            <div class="home-streak-label">${_ht('home_streak', 'Day Streak')}</div>
           </div>
         </div>
 
@@ -20831,7 +20869,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <button class="home-continue" onclick="if(typeof LessonEngine!=='undefined'){LessonEngine.startLesson(${continueSong?.id || 1});if(typeof showScreen!=='undefined')showScreen('lesson');}">
           <div class="home-continue-icon">🎵</div>
           <div class="home-continue-text">
-            <div class="home-continue-label">Continue Learning</div>
+            <div class="home-continue-label">${_ht('home_continue', 'Continue Learning')}</div>
             <div class="home-continue-title">${continueSong?.title || 'Hot Cross Buns'}</div>
           </div>
           <div class="home-continue-arrow">▶</div>
@@ -20842,52 +20880,52 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="home-stat-card">
             <span class="home-stat-icon">🎵</span>
             <span class="home-stat-num">${stats.notes || 0}</span>
-            <span class="home-stat-label">Notes</span>
+            <span class="home-stat-label">${_ht('home_notes', 'Notes')}</span>
           </div>
           <div class="home-stat-card">
             <span class="home-stat-icon">🎼</span>
             <span class="home-stat-num">${completedCount}</span>
-            <span class="home-stat-label">Songs</span>
+            <span class="home-stat-label">${_ht('home_songs', 'Songs')}</span>
           </div>
           <div class="home-stat-card">
             <span class="home-stat-icon">⏱️</span>
             <span class="home-stat-num">${timeDisplay}</span>
-            <span class="home-stat-label">Practice</span>
+            <span class="home-stat-label">${_ht('home_practice', 'Practice')}</span>
           </div>
           <div class="home-stat-card">
             <span class="home-stat-icon">🏆</span>
             <span class="home-stat-num">${stats.bestStreak || stats.streak || 0}</span>
-            <span class="home-stat-label">Best</span>
+            <span class="home-stat-label">${_ht('home_best', 'Best')}</span>
           </div>
         </div>
 
         <!-- Quick nav -->
-        <div class="home-section-title">Explore</div>
+        <div class="home-section-title">${_ht('home_explore', 'Explore')}</div>
         <div class="home-nav-grid">
           <button class="home-nav-card" onclick="if(typeof showScreen!=='undefined'){showScreen('questmap');if(typeof renderQuestMap!=='undefined')renderQuestMap();}">
             <span class="home-nav-card-icon">🗺️</span>
-            <span class="home-nav-card-title">Song Map</span>
-            <span class="home-nav-card-desc">Pick a song and start your lesson</span>
+            <span class="home-nav-card-title">${_ht('home_map', 'Song Map')}</span>
+            <span class="home-nav-card-desc">${_ht('home_map_d', 'Pick a song and start your lesson')}</span>
           </button>
           <button class="home-nav-card" onclick="if(typeof showScreen!=='undefined')showScreen('freeplay');">
             <span class="home-nav-card-icon">🎹</span>
-            <span class="home-nav-card-title">Free Play</span>
-            <span class="home-nav-card-desc">Play any notes - just for fun</span>
+            <span class="home-nav-card-title">${_ht('home_free', 'Free Play')}</span>
+            <span class="home-nav-card-desc">${_ht('home_free_d', 'Play any notes - just for fun')}</span>
           </button>
           <button class="home-nav-card" onclick="if(typeof showScreen!=='undefined')showScreen('trophyroom');">
             <span class="home-nav-card-icon">🏆</span>
-            <span class="home-nav-card-title">Trophies</span>
-            <span class="home-nav-card-desc">See Addison's achievements</span>
+            <span class="home-nav-card-title">${_ht('home_trophies', 'Trophies')}</span>
+            <span class="home-nav-card-desc">${_ht('home_trophies_d', 'Your achievements')}</span>
           </button>
           <button class="home-nav-card" onclick="if(typeof showScreen!=='undefined')showScreen('precurriculum');">
             <span class="home-nav-card-icon">📖</span>
-            <span class="home-nav-card-title">Learn Basics</span>
-            <span class="home-nav-card-desc">Notes, rhythm, and music ABCs</span>
+            <span class="home-nav-card-title">${_ht('home_basics', 'Learn Basics')}</span>
+            <span class="home-nav-card-desc">${_ht('home_basics_d', 'Notes, rhythm, and music ABCs')}</span>
           </button>
         </div>
 
         <!-- Song progress -->
-        <div class="home-section-title">Songs Progress</div>
+        <div class="home-section-title">${_ht('home_progress', 'Songs Progress')}</div>
         <div class="home-songs-list">
           ${mainSongs.map((song, idx) => {
             const stars = songProgress[song.id] || 0;
@@ -20899,7 +20937,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <span class="home-song-emoji">${song.emoji || (idx===0?'🎵':idx===1?'🐑':idx===2?'⭐':'🎶')}</span>
               <div class="home-song-info">
                 <div class="home-song-title">${song.title}</div>
-                <div class="home-song-sub">${song.composer} · ${stars > 0 ? 'Completed' : isLocked ? 'Locked' : 'In Progress'}</div>
+                <div class="home-song-sub">${song.composer} · ${stars > 0 ? _ht('home_done', 'Completed') : isLocked ? _ht('home_locked', 'Locked') : _ht('home_doing', 'In Progress')}</div>
               </div>
               ${isLocked
                 ? `<span class="home-song-locked">🔒</span>`
@@ -26790,6 +26828,26 @@ document.addEventListener('DOMContentLoaded', () => {
       // -- 6. Settings screen render -----------------------------
       SettingsScreen.render();
 
+      // -- 6b. La pantalla con la que arranca la app ------------
+      // Al recargar, la app vuelve sola a la ultima pantalla. Eso pasa
+      // antes de que existan estos envoltorios -y el cambio tarda sus
+      // 200 ms en consumarse-, asi que a esa primera pantalla no llega
+      // nadie a dibujarla: se quedaba en negro hasta tocar otra
+      // pestana y volver. Se dibuja aqui, una vez puesta.
+      setTimeout(function () {
+        const activa = document.querySelector('.screen.active');
+        const id = activa ? activa.id : '';
+        try {
+          if (id === 'screen-home' && typeof renderHomeScreen === 'function') {
+            renderHomeScreen();
+          } else if (id === 'screen-recital' && typeof RecitalManager !== 'undefined') {
+            RecitalManager.render();
+          } else if (id === 'screen-freeplay' && typeof FreePlayManager !== 'undefined') {
+            FreePlayManager.start();
+          }
+        } catch (e) {}
+      }, 500);
+
       // -- 7. Initial free play UI build -------------------------
       // (Just build the basic layout; timer starts on screen enter)
       const fpLayout = document.querySelector('.freeplay-layout');
@@ -26876,13 +26934,32 @@ document.addEventListener('DOMContentLoaded', () => {
       "Music gives a soul to the universe. 🌙",
       "Today is a great day to learn something new! 🌈"
     ];
+
+    var MUSIC_QUOTES_ES = [
+      "Todo experto empezó sin saber nada. 🎵",
+      "Ensayar no te hace perfecto: te hace mejor. 🌟",
+      "La música dice en un momento lo que no cabe en palabras. 🎶",
+      "Cada nota que tocas es un paso adelante. 🚀",
+      "Cuanto más ensayas, más suerte tienes. 🍀",
+      "Un poquito cada día acaba siendo mucha música. 🎹",
+      "Estás haciendo música, y eso no es poca cosa. ✨",
+      "Sigue: cada día suenas mejor. 🎸",
+      "La música le pone alma al universo. 🌙",
+      "Hoy es un buen día para aprender algo nuevo. 🌈"
+    ];
+
+    function _quoteOfDay() {
+      var es = (typeof _currentLang !== 'undefined') && _currentLang === 'es';
+      var list = es ? MUSIC_QUOTES_ES : MUSIC_QUOTES;
+      return list[new Date().getDay() % list.length];
+    }
     window.addEventListener('DOMContentLoaded', function() {
       var el = document.getElementById('home-daily-quote');
-      if (el) el.textContent = MUSIC_QUOTES[new Date().getDay() % MUSIC_QUOTES.length];
+      if (el) el.textContent = _quoteOfDay();
       // Also re-apply whenever home screen is rendered
       var observer = new MutationObserver(function() {
         var q = document.getElementById('home-daily-quote');
-        if (q && !q.textContent) q.textContent = MUSIC_QUOTES[new Date().getDay() % MUSIC_QUOTES.length];
+        if (q && !q.textContent) q.textContent = _quoteOfDay();
       });
       var homeContent = document.getElementById('home-screen-content');
       if (homeContent) observer.observe(homeContent, { childList: true, subtree: true });
@@ -26899,6 +26976,16 @@ document.addEventListener('DOMContentLoaded', () => {
         nav_trophy:  'Trophies',
         nav_freeplay:'Free Play',
         nav_practice:'Practice',
+        home_morning:'Good morning',  home_afternoon:'Good afternoon', home_evening:'Good evening',
+        home_streak:'Day Streak',
+        home_notes:'Notes',           home_songs:'Songs',
+        home_practice:'Practice',     home_best:'Best',
+        home_explore:'Explore',       home_progress:'Songs Progress',
+        home_map:'Song Map',          home_map_d:'Pick a song and start your lesson',
+        home_free:'Free Play',        home_free_d:'Play any notes - just for fun',
+        home_trophies:'Trophies',     home_trophies_d:'Your achievements',
+        home_basics:'Learn Basics',   home_basics_d:'Notes, rhythm, and music ABCs',
+        home_done:'Completed',        home_locked:'Locked', home_doing:'In Progress',
         rec_loading:'Loading...',
         rec_noruns:'No runs yet - start practicing!',
         rec_title:'Practice Piece',
@@ -27076,6 +27163,16 @@ document.addEventListener('DOMContentLoaded', () => {
         nav_trophy:  'Trofeos',
         nav_freeplay:'Juego Libre',
         nav_practice:'Ensayo',
+        home_morning:'Buenos días',   home_afternoon:'Buenas tardes', home_evening:'Buenas noches',
+        home_streak:'días seguidos',
+        home_notes:'Notas',           home_songs:'Canciones',
+        home_practice:'Ensayo',       home_best:'Récord',
+        home_explore:'Explorar',      home_progress:'Cómo van las canciones',
+        home_map:'Mapa de canciones', home_map_d:'Elige una canción y empieza la lección',
+        home_free:'Juego Libre',      home_free_d:'Toca lo que quieras, por gusto',
+        home_trophies:'Trofeos',      home_trophies_d:'Lo que has conseguido',
+        home_basics:'Lo básico',      home_basics_d:'Notas, ritmo y el abecedario de la música',
+        home_done:'Terminada',        home_locked:'Cerrada', home_doing:'En marcha',
         rec_loading:'Cargando...',
         rec_noruns:'Aún no hay ensayos. ¡Empieza!',
         rec_title:'Mi Pieza de Ensayo',
@@ -27281,6 +27378,12 @@ document.addEventListener('DOMContentLoaded', () => {
       // Update language toggle button
       var langBtn = document.getElementById('lang-toggle-btn');
       if (langBtn) langBtn.textContent = t('lang_toggle');
+      // La de Inicio tambien se arma desde JS: si esta puesta, se
+      // vuelve a armar en el idioma nuevo.
+      var homeCont = document.getElementById('home-screen-content');
+      if (homeCont && homeCont.children.length && typeof renderHomeScreen === 'function') {
+        renderHomeScreen();
+      }
       // The settings screen is built in JS, so rebuild it in the new language
       var setCont = document.getElementById('settings-container');
       if (setCont && setCont.children.length &&

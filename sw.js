@@ -9,7 +9,7 @@
  * GET is cached the first time it succeeds.
  */
 
-const VERSION = 'v11';  // Compases alineados y notas dobles a la vez
+const VERSION = 'v12';  // Inicio ya no sale en negro al recargar
 const CACHE   = 'little-maestro-' + VERSION;
 
 self.addEventListener('install', () => {
